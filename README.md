@@ -13,11 +13,13 @@ python -m dvp_copilot.run_clause DVP-FR-01
 python -m dvp_copilot.run_clause DVP-FR-04 --param rated_luggage_mass=10
 python -m dvp_copilot.run_clause DVP-FR-05 --gauge top=38x3.2
 ```
-Each run writes `runs/<run id>/<clause>.inp`, `.frd` and `.dat`. In the `.frd`, the beam `S` block holds section
-forces (N, moments, shears, torque), not stresses; von Mises is recovered in `results.py`.
+Each run writes `runs/<run id>/<clause>.inp` (CalculiX deck), `.frd`/`.dat` (CalculiX ASCII results) and a HyperView
+pair: `<clause>.bdf` (Nastran model, same node and element ids) and `<clause>.hwascii` (Altair ASCII results:
+displacement and rotation vectors; per-beam von Mises, axial force, bending moment and torque). In HyperView,
+load the `.bdf` as the model and the `.hwascii` as the result file. In the `.frd`, the beam `S` block holds section
+forces, not stresses; von Mises is recovered in `results.py`.
 
-All DVP clauses and numbers in this repo are synthetic. Solver results are written as ASCII `.frd` and `.dat`
-so they open in HyperView, PrePoMax or cgx.
+All DVP clauses and numbers in this repo are synthetic.
 
 ## Run the tests
 ```

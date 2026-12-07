@@ -111,6 +111,8 @@ class RunResult(BaseModel):
     deck: str
     frd: str
     dat: str
+    bdf: str
+    hwascii: str
     solve_seconds: float
     max_von_mises: float
     max_von_mises_element: int

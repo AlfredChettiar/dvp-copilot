@@ -10,7 +10,9 @@ load case through typed, tested tools, checks the model, solves it in CalculiX a
 - **No proprietary data.** No Royal Enfield names, numbers, drawings or templates. All DVP clauses are synthetic and
   say so (`synthetic: true`); material values are handbook-typical with a cited source.
 - Unit system everywhere inside the model: N, mm, tonne, s; stress in MPa. Convert at the boundary in `units.py`.
-- Every solver output must stay ASCII (`.frd`, `.dat`) so it opens in HyperView. A test guards this.
+- Every solve also writes a HyperView pair: `<clause>.bdf` (Nastran model) and `<clause>.hwascii` (Altair ASCII
+  results), from `hyperview.py`. HyperView does not read `.frd`. Tests check both, and run Altair's `hvtrans` when
+  HyperWorks is installed. `.frd`/`.dat` stay ASCII too.
 - Read `docs/PLAN.md` and work only on the current milestone. Git workflow: `docs/GIT_WORKFLOW.md`.
 
 ## Solver

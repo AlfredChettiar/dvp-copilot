@@ -1,0 +1,64 @@
+"""Every solve writes a HyperView pair: Nastran .bdf model + Altair ASCII .hwascii results."""
+
+import os
+import re
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from dvp_copilot.dvp import spec_from_clause
+from dvp_copilot.frame import load_model
+from dvp_copilot.run_clause import run_spec
+
+HW = Path(os.environ.get("ALTAIR_HWDESKTOP", r"C:\Program Files\Altair\2026\hwdesktop"))
+HW_BINS = [HW / "hw/bin/win64", HW / "io/model_readers/hw/bin/win64", HW / "io/result_readers/bin/win64"]
+
+
+@pytest.fixture
+def run(ccx, tmp_path):
+    _, run, _ = run_spec(spec_from_clause("DVP-FR-01"), tmp_path)
+    return run
+
+
+def test_hwascii_layout(run):
+    text = Path(run.hwascii).read_text()
+    lines = text.splitlines()
+    assert lines[0] == "ALTAIR ASCII FILE"
+    types = re.findall(r"^\$RESULT_TYPE = (.+)$", text, re.MULTILINE)
+    assert types == ["Displacement(v)", "Rotation(v)", "von Mises Stress(s)", "Axial Force(s)",
+                     "Bending Moment(s)", "Torque(s)"]  # fmt: skip
+    model = load_model()
+    blocks = re.split(r"^\$SUBCASE", text, flags=re.MULTILINE)[1:]
+    for block, kind in zip(blocks, types, strict=True):
+        rows = [ln.split() for ln in block.splitlines() if ln and not ln.startswith(("$", " "))]
+        assert len(rows) == (len(model.nodes) if kind.endswith("(v)") else len(model.elements)), kind
+        assert all(len(r) == (4 if kind.endswith("(v)") else 2) for r in rows)
+        assert ("$ID_POOL = Beam" in block) == kind.endswith("(s)")
+    vm = {int(r.split()[0]): float(r.split()[1]) for r in blocks[2].splitlines()[5:] if r}
+    assert max(vm.values()) == pytest.approx(run.max_von_mises, rel=1e-6)
+
+
+def test_bdf_matches_deck_ids(run):
+    bdf = Path(run.bdf).read_text()
+    model = load_model()
+    assert len(re.findall(r"^GRID,", bdf, re.MULTILINE)) == len(model.nodes)
+    assert len(re.findall(r"^CBAR,", bdf, re.MULTILINE)) == len(model.elements)
+    assert bdf.rstrip().endswith("ENDDATA")
+
+
+@pytest.mark.skipif(not (HW_BINS[2] / "hvtrans.exe").exists(), reason="HyperWorks not installed")
+def test_altair_translator_reads_the_pair(run, tmp_path):
+    """Altair's own hvtrans reads both files; element results must land in the model's Beam pool."""
+    # hvtrans loads its model-reader DLLs from PATH
+    env = {**os.environ, "PATH": os.pathsep.join(map(str, HW_BINS)) + os.pathsep + os.environ["PATH"]}
+    h3d = tmp_path / "check.h3d"
+    hvtrans, to_xml = HW_BINS[2] / "hvtrans.exe", HW_BINS[2] / "h3dToXml_public.exe"
+    subprocess.run([hvtrans, "-a", run.hwascii, run.bdf, f"-o{h3d}"], env=env, check=True, timeout=120)
+    # h3dToXml exits 1 even on success, so only its output is checked
+    xml = subprocess.run([to_xml, h3d], env=env, capture_output=True, text=True, check=False).stdout
+    beam_pool = re.search(r'StringInfo ID=(\d+) Data="Beam"', xml).group(1)
+    assert f"ElementBlock NumEntities={len(load_model().elements)} PoolID={beam_pool} " in xml
+    elem_sets = re.findall(r'DataSetBlock NumEntities="(\d+)".*?PoolID="(\d+)" Type="ELEMENT"', xml)
+    assert len(elem_sets) == 4 and all(p == beam_pool for _, p in elem_sets)
+    assert len(re.findall(r'DataSetBlock NumEntities="182".*?Type="NODE" Format="VECTOR"', xml)) == 2

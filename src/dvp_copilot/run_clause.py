@@ -18,6 +18,7 @@ from .ccx import run_ccx
 from .deck_builder import build_deck, nodal_forces
 from .dvp import MissingInput, get_clause, materials, spec_from_clause
 from .frame import ROOT, FrameModel, load_model
+from .hyperview import write_bdf, write_hwascii
 from .results import displacements, element_von_mises, evaluate, reaction_sum, read_dat
 from .schemas import CheckResult, Gauge, LoadCaseSpec, RunResult, Verdict
 
@@ -33,6 +34,8 @@ def solve(model: FrameModel, spec: LoadCaseSpec, out_dir: Path = RUNS) -> RunRes
     inp.write_text(build_deck(model, spec, material))
     ccx = run_ccx(inp)
     dat = read_dat(ccx.dat)
+    bdf = write_bdf(model, spec, material, inp.with_suffix(".bdf"))
+    hwascii = write_hwascii(dat, model, spec, get_clause(spec.clause_id).title, inp.with_suffix(".hwascii"))
     vm = element_von_mises(dat, model, spec)
     disp = displacements(dat)
     e_max = max(vm, key=vm.get)
@@ -50,6 +53,8 @@ def solve(model: FrameModel, spec: LoadCaseSpec, out_dir: Path = RUNS) -> RunRes
         deck=str(inp),
         frd=str(ccx.frd),
         dat=str(ccx.dat),
+        bdf=str(bdf),
+        hwascii=str(hwascii),
         solve_seconds=ccx.seconds,
         max_von_mises=vm[e_max],
         max_von_mises_element=e_max,
@@ -115,7 +120,8 @@ def main(argv: list[str] | None = None) -> int:
         )
     ok = all(c.passed for c in results) and all(v.passed for v in verdicts)
     print(f"\n  OVERALL: {'PASS' if ok else 'FAIL'}   deck {run.deck}")
-    print(f"  ASCII results for HyperView: {run.frd}   ({time.perf_counter() - t0:.1f} s total)")
+    print(f"  HyperView: model {run.bdf}")
+    print(f"             results {run.hwascii}   ({time.perf_counter() - t0:.1f} s total)")
     return 0 if ok else 1
 
 
