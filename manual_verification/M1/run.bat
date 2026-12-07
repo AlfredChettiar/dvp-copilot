@@ -1,5 +1,5 @@
 @echo off
-rem M1 manual check: run from this folder (double-click, or .\run.bat in PowerShell).
+rem M1 manual check: run from this folder (in PowerShell: .\run.bat).
 rem Outputs go to this folder's results\ subfolder, one folder per run.
 setlocal
 set "HERE=%~dp0"
@@ -25,6 +25,4 @@ echo === DVP-FR-05 with a 3.2 mm top tube: should pass ===
 echo.
 echo === Cantilever ===
 .venv\Scripts\python -m dvp_copilot.cantilever --out "%OUT%"
-rem Keep the window open when started by double-click from Explorer
-echo %%cmdcmdline%% | find /i "%%~nx0" >nul && pause
 endlocal

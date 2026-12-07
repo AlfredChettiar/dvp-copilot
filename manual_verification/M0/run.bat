@@ -1,5 +1,5 @@
 @echo off
-rem M0 manual check: run from this folder (double-click, or .\run.bat in PowerShell).
+rem M0 manual check: run from this folder (in PowerShell: .\run.bat).
 rem Outputs go to this folder's results\ subfolder.
 setlocal
 set "HERE=%~dp0"
@@ -10,6 +10,4 @@ echo === Automated cantilever tests ===
 echo.
 echo === Cantilever through the pipeline ===
 .venv\Scripts\python -m dvp_copilot.cantilever --out "%HERE%results"
-rem Keep the window open when started by double-click from Explorer
-echo %%cmdcmdline%% | find /i "%%~nx0" >nul && pause
 endlocal

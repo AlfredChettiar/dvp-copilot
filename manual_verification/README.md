@@ -8,7 +8,7 @@ Hand checks alfred runs and signs off, kept apart from the automated tests in `t
 | M1 | [M1/](M1/) | Run `run.bat`, then work through `CHECKLIST.md` |
 
 How it works:
-- Open PowerShell **in the milestone folder** and run `.\run.bat`, or double-click `run.bat` in Explorer.
+- Open PowerShell **in the milestone folder** (in Explorer: right-click the folder, Open in Terminal) and run `.\run.bat`.
   It runs everything for that milestone from the repo root, so paths always work.
 - Outputs (decks, `.frd`, `.bdf`, `.hwascii`) land in that milestone's `results\` folder. That folder is
   git-ignored, so rerun freely.
