@@ -11,18 +11,32 @@ from __future__ import annotations
 import math
 from pathlib import Path
 
-from .deck_builder import orientation
+import numpy as np
+
+from .deck_builder import nodal_forces, orientation
 from .frame import FrameModel, section
 from .results import pipe_von_mises
 from .schemas import LoadCaseSpec, Material
 
 
 def write_bdf(model: FrameModel, spec: LoadCaseSpec, material: Material, path: Path) -> Path:
-    """GRID / CBAR / PBARL TUBE / MAT1, one property per tube group (named for HyperMesh)."""
+    """Complete linear static Nastran/OptiStruct deck: one SUBCASE with SPC1 constraints and FORCE loads,
+    GRID / CBAR / PBARL TUBE / MAT1, one property per tube group (named for HyperMesh). Same ids, loads and
+    BCs as the CalculiX deck, so HyperMesh shows the full load case."""
     groups = sorted({g for _, _, g in model.elements.values()})
     pid = {g: i + 1 for i, g in enumerate(groups)}
     lines = [
         f"$ DVP Copilot model for {spec.clause_id}; units N, mm, t, s, MPa. Results: matching .hwascii",
+        "SOL 101",
+        "CEND",
+        f"TITLE = DVP Copilot {spec.clause_id}",
+        "SUBCASE 1",
+        f"  LABEL = {spec.clause_id}",
+        "  SPC = 1",
+        "  LOAD = 1",
+        "  DISPLACEMENT = ALL",
+        "  STRESS = ALL",
+        "  SPCFORCE = ALL",
         "BEGIN BULK",
     ]
     lines += [f"GRID,{n},,{x:.4f},{y:.4f},{z:.4f}" for n, (x, y, z) in sorted(model.nodes.items())]
@@ -37,6 +51,15 @@ def write_bdf(model: FrameModel, spec: LoadCaseSpec, material: Material, path: P
     for eid, (n1, n2, g) in sorted(model.elements.items()):
         v = orientation(model.axis(eid))
         lines.append(f"CBAR,{eid},{pid[g]},{n1},{n2},{v[0]:.6f},{v[1]:.6f},{v[2]:.6f}")
+    for c in spec.constraints:
+        dofs = "".join(str(d) for d in sorted(c.dofs))
+        lines.append(f"$ constraint set {c.set}, DOFs {dofs}")
+        lines += [f"SPC1,1,{dofs},{n}" for n in model.sets[c.set]]
+    lines.append("$ loads: each clause load split equally over its set's nodes (same as the CalculiX deck)")
+    for n, f in sorted(nodal_forces(model, spec).items()):
+        mag = float(np.linalg.norm(f))
+        if mag > 0:
+            lines.append(f"FORCE,1,{n},0,{mag:.6g},{f[0] / mag:.8f},{f[1] / mag:.8f},{f[2] / mag:.8f}")
     lines.append("ENDDATA")
     path.write_text("\n".join(lines) + "\n")
     return path

@@ -73,3 +73,24 @@ def test_cantilever_hand_check_writes_the_pair(ccx, tmp_path):
     # The root integration point sits a quarter-element in, so allow the moment drop over it.
     assert run.max_von_mises == pytest.approx(exp["root_von_mises"], rel=0.05)
     assert Path(run.bdf).exists() and Path(run.hwascii).read_text().startswith("ALTAIR ASCII FILE")
+
+
+def test_bdf_carries_the_load_case(ccx, tmp_path):
+    """The .bdf is a complete SOL 101 deck: SPC1 on every constrained node, FORCE summing to the applied load."""
+    import numpy as np
+
+    from dvp_copilot.deck_builder import nodal_forces
+
+    spec = spec_from_clause("DVP-FR-01")
+    _, run, _ = run_spec(spec, tmp_path)
+    bdf = Path(run.bdf).read_text()
+    model = load_model()
+    assert re.search(r"^SUBCASE 1$(.|\n)*^\s+SPC = 1$(.|\n)*^\s+LOAD = 1$", bdf, re.MULTILINE)
+    spc = re.findall(r"^SPC1,1,(\d+),(\d+)$", bdf, re.MULTILINE)
+    assert sorted(int(n) for _, n in spc) == sorted(n for c in spec.constraints for n in model.sets[c.set])
+    total = np.zeros(3)
+    for mag, *direction in re.findall(
+        r"^FORCE,1,\d+,0,([^,\n]+),([^,\n]+),([^,\n]+),([^,\n]+)$", bdf, re.MULTILINE
+    ):
+        total += float(mag) * np.array([float(v) for v in direction])
+    assert np.allclose(total, sum(nodal_forces(model, spec).values()), rtol=1e-5)

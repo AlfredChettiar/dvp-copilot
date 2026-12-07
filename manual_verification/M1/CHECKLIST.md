@@ -26,6 +26,15 @@ and the cantilever. Each run gets its own folder in `results\`, named `<clause>_
       in +y for FR-05, and the swing-arm pivots stay fixed in every clause.
 - [ ] Contour **Axial Force** and **Bending Moment** look plausible: bending peaks near the joints, not mid-tube.
 
+## HyperMesh and OptiStruct (any clause folder in `results\`)
+- [ ] In HyperMesh (OptiStruct or Nastran profile), import `<clause>.bdf`. The load collector shows the FORCE
+      arrows on the loaded set (FR-01: SEAT, PILLION, ENGINE_MOUNTS) and the SPC collector shows constraints on
+      SWINGARM_PIVOT (DOFs 123) and HEAD (DOFs 23).
+- [ ] The CalculiX `<clause>.inp` will not import into HyperMesh's Abaqus reader (it drops the U1 beams). Use
+      the `.bdf` instead.
+- [ ] Optional: run `<clause>.bdf` in OptiStruct. For FR-05 the head displacement is about 9.22 mm, 2% above
+      CalculiX's 9.13 mm, because OptiStruct's PBARL tube includes shear deformation.
+
 ## Deck review
 - [ ] In one `<clause>.inp`, `*BOUNDARY` and `*CLOAD` match the clause YAML in `data\dvp\`.
 - [ ] No Royal Enfield names, numbers or drawings anywhere in `data\` or `models\`.
