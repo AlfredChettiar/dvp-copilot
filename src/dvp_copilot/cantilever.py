@@ -2,13 +2,15 @@
 
     python -m dvp_copilot.cantilever
 
-Writes runs/cantilever/CANTILEVER.{inp,frd,dat,bdf,hwascii}. Expected: tip deflection PL^3/3EI = 4.279 mm,
+Writes <out>/cantilever/CANTILEVER.{inp,frd,dat,bdf,hwascii}; <out> defaults to runs/. Expected: tip deflection PL^3/3EI = 4.279 mm,
 root moment 50,000 Nmm, root von Mises M*r/I = 107.8 MPa.
 """
 
 from __future__ import annotations
 
+import argparse
 import math
+from pathlib import Path
 
 import numpy as np
 
@@ -41,7 +43,9 @@ def expected() -> dict[str, float]:
 
 
 if __name__ == "__main__":
-    run = solve(model(), spec(), RUNS, title="Cantilever hand check", run_id="cantilever")
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--out", type=Path, default=RUNS, help="folder for run outputs (default: runs/)")
+    run = solve(model(), spec(), ap.parse_args().out, title="Cantilever hand check", run_id="cantilever")
     exp = expected()
     print(f"tip deflection {run.max_displacement:.4f} mm  (PL^3/3EI = {exp['tip_deflection']:.4f} mm)")
     print(f"max von Mises  {run.max_von_mises:.1f} MPa (M r / I  = {exp['root_von_mises']:.1f} MPa)")

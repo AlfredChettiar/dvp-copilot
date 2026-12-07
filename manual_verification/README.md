@@ -1,0 +1,18 @@
+# Manual verification
+
+Hand checks alfred runs and signs off, kept apart from the automated tests in `tests/`. One folder per milestone:
+
+| Milestone | Folder | What to do |
+|---|---|---|
+| M0 | [M0/](M0/) | Run `run.bat`, then work through `CHECKLIST.md` |
+| M1 | [M1/](M1/) | Run `run.bat`, then work through `CHECKLIST.md` |
+
+How it works:
+- Open PowerShell **in the milestone folder** and run `.\run.bat`, or double-click `run.bat` in Explorer.
+  It runs everything for that milestone from the repo root, so paths always work.
+- Outputs (decks, `.frd`, `.bdf`, `.hwascii`) land in that milestone's `results\` folder. That folder is
+  git-ignored, so rerun freely.
+- Tick each box in `CHECKLIST.md` (`- [ ]` → `- [x]`) and fill in the sign-off line.
+
+**Gate:** a milestone is done only when its automated tests pass and every box in its checklist is ticked.
+The next milestone does not start before both.

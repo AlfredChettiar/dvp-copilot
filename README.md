@@ -7,7 +7,7 @@ clause, asking the engineer when information is missing. **The LLM plans; it nev
 ## Status
 Work in progress. M0 (solver in CI) and M1 (tools without an LLM) are built; the agent (M2) is next. No benchmark
 results are claimed yet. See [docs/PLAN.md](docs/PLAN.md), the per-milestone
-[progress log](docs/progress/README.md) and the [manual verification checklists](verification/manual/README.md).
+[progress log](docs/progress/README.md) and the [manual verification checklists](manual_verification/README.md).
 
 ```
 python -m dvp_copilot.run_clause DVP-FR-01

@@ -102,6 +102,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--param", action="append", default=[], help="engineer input, name=value")
     ap.add_argument("--gauge", action="append", default=[], help="group=ODxT in mm, e.g. down=32x2.6")
     ap.add_argument("--material")
+    ap.add_argument("--out", type=Path, default=RUNS, help="folder for run outputs (default: runs/)")
     args = ap.parse_args(argv)
     gauges = {
         g: Gauge(od=float(v.split("x")[0]), t=float(v.split("x")[1])) for g, v in _kv(args.gauge).items()
@@ -113,7 +114,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"ASK ENGINEER: {e}  (pass --param name=value)")
         return 2
     t0 = time.perf_counter()
-    results, run, verdicts = run_spec(spec)
+    results, run, verdicts = run_spec(spec, args.out)
     print(f"\n{spec.clause_id}: {get_clause(spec.clause_id).title}")
     for c in results:
         print(f"  [{'ok' if c.passed else 'FAIL'}] {c.name:20s} {c.message}")

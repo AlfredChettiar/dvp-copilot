@@ -1,7 +1,7 @@
 # Progress log
 
 One file per milestone: what was built, the decisions taken and why, and the automated test results.
-The matching manual checklist for each milestone is in [`verification/manual/`](../../verification/manual/).
+The matching manual check for each milestone is in [`manual_verification/<milestone>/`](../../manual_verification/).
 
 **Gate:** a milestone is done only when its automated tests pass **and** alfred has ticked every box in its
 manual checklist. The next milestone does not start before both.
