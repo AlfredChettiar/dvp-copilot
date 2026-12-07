@@ -1,0 +1,25 @@
+id: DVP-FR-03
+synthetic: true
+title: Cornering, 1.0 g lateral
+component: Main frame (double cradle)
+intent: >
+  Confirm the frame carries the lateral inertia of the rider, pillion and engine in hard cornering or a lateral
+  kerb strike, which twists the frame between the steering head and the swing-arm pivot.
+setup: >
+  Apply 1.0 g lateral (to the left) with 1.0 g vertical (downward) inertia of the rider (75 kg) on the seat,
+  pillion (75 kg) on the pillion seat and engine (60 kg) at the engine mounts. Reactions at the steering head
+  and the swing-arm pivot.
+loads:
+  - {kind: inertia, set: SEAT, direction: "+y", mass: 75, mass_unit: kg, accel_g: 1.0, note: rider lateral}
+  - {kind: inertia, set: PILLION, direction: "+y", mass: 75, mass_unit: kg, accel_g: 1.0, note: pillion lateral}
+  - {kind: inertia, set: ENGINE_MOUNTS, direction: "+y", mass: 60, mass_unit: kg, accel_g: 1.0, note: engine lateral}
+  - {kind: inertia, set: SEAT, direction: "-z", mass: 75, mass_unit: kg, accel_g: 1.0, note: rider vertical}
+  - {kind: inertia, set: PILLION, direction: "-z", mass: 75, mass_unit: kg, accel_g: 1.0, note: pillion vertical}
+  - {kind: inertia, set: ENGINE_MOUNTS, direction: "-z", mass: 60, mass_unit: kg, accel_g: 1.0, note: engine vertical}
+boundary_conditions:
+  - {set: SWINGARM_PIVOT, dofs: [1, 2, 3]}
+  - {set: HEAD, dofs: [2, 3]}
+material_ref: generic_tube_steel
+acceptance:
+  - {metric: max_von_mises, unit: MPa, safety_factor: 1.5}
+notes: Lean angle is not modelled; the lateral load is applied in the frame's own axes.

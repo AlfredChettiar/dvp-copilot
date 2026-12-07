@@ -1,0 +1,19 @@
+# Generic, handbook-typical steels. Not supplier or company data. Minimum yield values.
+generic_tube_steel:
+  E: 210000.0
+  nu: 0.3
+  density: 7.85e-9
+  yield_strength: 355.0
+  source: "Structural hollow section steel, minimum yield 355 MPa (EN 10219-1 grade S355J2H, t <= 16 mm); E, nu, density textbook values for carbon steel."
+generic_crmo_steel:
+  E: 205000.0
+  nu: 0.29
+  density: 7.85e-9
+  yield_strength: 460.0
+  source: "Generic normalised Cr-Mo tube steel (AISI 4130 class); yield taken as a typical handbook value for normalised condition, rounded down."
+generic_low_carbon_steel:
+  E: 205000.0
+  nu: 0.29
+  density: 7.87e-9
+  yield_strength: 250.0
+  source: "Generic low-carbon tube steel (ASTM A500 Grade A class, minimum yield about 250 MPa for round tube rounded down)."

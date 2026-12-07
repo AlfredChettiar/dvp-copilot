@@ -24,6 +24,7 @@ U1 writes section forces (N, M1, M2, V, T) where solid elements write stresses; 
 ## Commands
 ```
 python -m venv .venv && .venv/Scripts/pip install -e .[dev]
+python -m dvp_copilot.run_clause DVP-FR-01      # build, check, solve, PASS/FAIL
 ruff check .
 pytest            # solver tests skip when ccx is missing, unless DVP_REQUIRE_CCX=1 (CI sets it)
 ```

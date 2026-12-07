@@ -1,0 +1,19 @@
+id: DVP-FR-06
+synthetic: true
+title: Engine mount static, 4 g vertical
+component: Engine mounts and cradle
+intent: >
+  Confirm the engine mounts and the lower cradle carry a severe vertical engine inertia load, such as a hard
+  landing or a bottomed suspension, without yielding.
+setup: >
+  Apply 4 g vertical (downward) inertia of the engine (60 kg) at the engine mounts. No rider load. Reactions at
+  the steering head and the swing-arm pivot.
+loads:
+  - {kind: inertia, set: ENGINE_MOUNTS, direction: "-z", mass: 60, mass_unit: kg, accel_g: 4.0, note: engine}
+boundary_conditions:
+  - {set: SWINGARM_PIVOT, dofs: [1, 2, 3]}
+  - {set: HEAD, dofs: [2, 3]}
+material_ref: generic_tube_steel
+acceptance:
+  - {metric: max_von_mises, unit: MPa, safety_factor: 1.5}
+notes: Mount brackets and bushes are outside this beam model; the check covers the tubes at the mount nodes.
