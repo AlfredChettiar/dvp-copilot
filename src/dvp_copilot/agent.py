@@ -1,0 +1,116 @@
+"""Agent loop: the LLM plans with tool calls; tested tools do the engineering."""
+
+from __future__ import annotations
+
+import json
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from pydantic import ValidationError
+
+from .backends import Backend
+from .tools import Session
+
+MAX_TOOL_CALLS = 12
+
+SYSTEM_PROMPT = """You are DVP Copilot, an assistant to a CAE durability engineer. You set up and run durability \
+checks on a motorcycle frame beam model by calling tools. Rules:
+1. Always find the governing DVP clause first ({find}), then read it with get_clause. Quote its id in your answer.
+2. Loads and constraints come only from the clause. Never invent a magnitude, direction, material, gauge or \
+constraint. You may only pass engineer inputs the clause lists as required, and tube gauge or material changes \
+the engineer explicitly asked for. If the request already states a required input (for example a rated mass), \
+pass it in apply_load_case inputs under the name get_clause gives instead of asking again.
+3. If a required input is missing, the request is ambiguous, or no clause fits, call ask_engineer with one clear \
+question and stop. Do not guess.
+4. Then call apply_load_case and solve. If a check fails, you may fix your own tool arguments and retry at most \
+twice; otherwise report the failure.
+5. You never write solver deck text. Only call tools.
+6. Final answer, short: clause id and title, load case summary, check results, key results (max von Mises in \
+MPa, max displacement in mm), PASS/FAIL against each acceptance criterion, and any assumptions."""
+
+
+@dataclass
+class AgentResult:
+    request: str
+    backend: str
+    retrieval: bool
+    answer: str = ""
+    question: str | None = None
+    clause_id: str | None = None
+    overall: str | None = None
+    stop_reason: str = ""
+    tool_calls: list[dict] = field(default_factory=list)
+    seconds: float = 0.0
+    trace_file: str | None = None
+
+
+def run_agent(
+    request: str,
+    backend: Backend,
+    retrieval: bool = True,
+    history: list[dict] | None = None,
+    session: Session | None = None,
+    trace_dir: Path | None = None,
+) -> tuple[AgentResult, list[dict], Session]:
+    """Run one request to a final answer, a question for the engineer, or the tool-call limit.
+
+    Returns the result, the message history (to continue after the engineer answers) and the tool session.
+    """
+    session = session or Session(retrieval=retrieval)
+    find = "search_dvp" if retrieval else "list_dvp, then pick by title"
+    messages = history or [{"role": "system", "content": SYSTEM_PROMPT.format(find=find)}]
+    messages.append({"role": "user", "content": request})
+    res = AgentResult(request=request, backend=backend.name, retrieval=retrieval)
+    t0 = time.perf_counter()
+    invalid_retry_used = False
+    while True:
+        turn = backend.chat(messages, session.schemas())
+        messages.append(
+            {"role": "assistant", "content": turn.content,
+             "tool_calls": [{"function": {"name": c.name, "arguments": c.arguments}} for c in turn.tool_calls]}
+        )  # fmt: skip
+        if not turn.tool_calls:
+            res.answer, res.stop_reason = turn.content, "answer"
+            break
+        stop = None
+        for call in turn.tool_calls:
+            if len(res.tool_calls) >= MAX_TOOL_CALLS:
+                stop = "tool_call_limit"
+                break
+            entry = {"tool": call.name, "arguments": call.arguments}
+            try:
+                output = session.call(call.name, call.arguments)
+            except ValidationError as e:
+                output = {"error": f"invalid arguments for {call.name}: {e.errors(include_url=False)}"}
+                if invalid_retry_used:
+                    stop = "invalid_tool_call"
+                invalid_retry_used = True
+            entry["result"] = output
+            res.tool_calls.append(entry)
+            messages.append(
+                {"role": "tool", "content": json.dumps(output, default=str), "tool_name": call.name}
+            )
+            if (
+                call.name == "apply_load_case"
+                and isinstance(output, dict)
+                and output.get("status") == "staged"
+            ):
+                res.clause_id = output["clause_id"]
+            if session.question:
+                stop = "asked_engineer"
+            if stop:
+                break
+        if stop:
+            res.stop_reason = stop
+            res.question = session.question
+            break
+    if session.result:
+        res.overall = session.result.get("overall")
+    res.seconds = round(time.perf_counter() - t0, 1)
+    if trace_dir:
+        trace_dir.mkdir(parents=True, exist_ok=True)
+        path = trace_dir / f"trace_{time.strftime('%Y%m%d-%H%M%S')}_{time.perf_counter_ns() % 10**6:06d}.json"
+        path.write_text(json.dumps({"result": res.__dict__, "messages": messages}, indent=2, default=str))
+        res.trace_file = str(path)
+    return res, messages, session

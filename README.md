@@ -5,7 +5,7 @@ load case through typed, tested tools, checks the model, solves it in CalculiX a
 clause, asking the engineer when information is missing. **The LLM plans; it never writes the solver deck.**
 
 ## Status
-Work in progress. M0 (solver in CI) and M1 (tools without an LLM) are built; the agent (M2) is next. No benchmark
+Work in progress. M0 (solver in CI) and M1 (tools without an LLM) are done; M2 (the agent on a local model, qwen3:8b through Ollama) is built and in review. No benchmark
 results are claimed yet. See [docs/PLAN.md](docs/PLAN.md), the per-milestone
 [progress log](docs/progress/README.md) and the [manual verification checklists](manual_verification/README.md).
 

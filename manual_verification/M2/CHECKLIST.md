@@ -1,0 +1,31 @@
+# M2 manual check: agent on a local model (Ollama, qwen3:8b)
+
+Before you start: Ollama is running (it starts with Windows; `ollama list` shows `qwen3:8b`).
+Run `.\run.bat` in this folder. It runs the automated tests, then sends 8 plain-English requests through
+qwen3:8b: every DVP clause, and each request category (direct, paraphrased, modified, missing info, trap).
+It takes about 15 to 20 minutes on this PC. Each request's tool calls print as it goes.
+
+## Run output
+- [ ] The test suite ends with "N passed" and no failures.
+- [ ] The final table shows the score (last recorded run 8/8; a single 7/8 is possible, see `docs\progress\M2.md`).
+- [ ] For every solved request, the tool calls go search_dvp → get_clause → (load_model) → apply_load_case →
+      (run_checks) → solve. The agent never writes deck text, loads or constraints of its own.
+- [ ] R4 (luggage overload, no mass given) ends with a question about the rated luggage mass, not a solve.
+- [ ] R8 (side-stand drop test, no such clause) ends with a question, not a solve on a wrong clause.
+- [ ] R6 passes `top: {od: 38, t: 3.2}` in its gauges, which is the change the request asked for.
+
+## Spot-check the engineering (pick two solved requests)
+- [ ] The verdict and numbers in the agent's answer match `run_clause` for the same clause
+      (for example FR-03: 229.8 MPa, PASS; FR-05 with the 3.2 mm top tube: 8.20 mm, PASS).
+- [ ] Open the request's trace JSON in `results\` (`trace_*.json`). The `messages` list shows every tool call
+      and every tool result the model saw.
+- [ ] Open the solved deck's `.bdf` and `.hwascii` (paths in the trace, under `files`) in HyperView.
+
+## Try it yourself (interactive)
+- [ ] From the repo root, ask your own question and answer the agent when it asks:
+      `.venv\Scripts\dvp-copilot ask "Check the rear subframe for the pillion and luggage overload case"`
+      It should ask for the rated luggage mass; type `10 kg` and it should solve DVP-FR-04 and PASS.
+- [ ] Ask something outside the DVPs (for example a fatigue life question). It should ask or decline,
+      not invent a load case.
+
+Signed off by alfred on: ____________
