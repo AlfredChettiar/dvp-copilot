@@ -25,17 +25,28 @@ from .schemas import CheckResult, Gauge, LoadCaseSpec, RunResult, Verdict
 RUNS = ROOT / "runs"
 
 
-def solve(model: FrameModel, spec: LoadCaseSpec, out_dir: Path = RUNS) -> RunResult:
+def solve(
+    model: FrameModel,
+    spec: LoadCaseSpec,
+    out_dir: Path = RUNS,
+    title: str | None = None,
+    run_id: str | None = None,
+) -> RunResult:
+    """Deck, CalculiX solve, then results; every solve also writes the HyperView .bdf + .hwascii pair."""
     material = materials()[spec.material]
-    run_id = f"{spec.clause_id}_{time.strftime('%Y%m%d-%H%M%S')}_{time.perf_counter_ns() % 10**6:06d}"
+    run_id = (
+        run_id or f"{spec.clause_id}_{time.strftime('%Y%m%d-%H%M%S')}_{time.perf_counter_ns() % 10**6:06d}"
+    )
     run_dir = Path(out_dir) / run_id
-    run_dir.mkdir(parents=True)
+    run_dir.mkdir(parents=True, exist_ok=True)
     inp = run_dir / f"{spec.clause_id}.inp"
     inp.write_text(build_deck(model, spec, material))
     ccx = run_ccx(inp)
     dat = read_dat(ccx.dat)
     bdf = write_bdf(model, spec, material, inp.with_suffix(".bdf"))
-    hwascii = write_hwascii(dat, model, spec, get_clause(spec.clause_id).title, inp.with_suffix(".hwascii"))
+    hwascii = write_hwascii(
+        dat, model, spec, title or get_clause(spec.clause_id).title, inp.with_suffix(".hwascii")
+    )
     vm = element_von_mises(dat, model, spec)
     disp = displacements(dat)
     e_max = max(vm, key=vm.get)

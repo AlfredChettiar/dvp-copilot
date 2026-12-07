@@ -62,3 +62,14 @@ def test_altair_translator_reads_the_pair(run, tmp_path):
     elem_sets = re.findall(r'DataSetBlock NumEntities="(\d+)".*?PoolID="(\d+)" Type="ELEMENT"', xml)
     assert len(elem_sets) == 4 and all(p == beam_pool for _, p in elem_sets)
     assert len(re.findall(r'DataSetBlock NumEntities="182".*?Type="NODE" Format="VECTOR"', xml)) == 2
+
+
+def test_cantilever_hand_check_writes_the_pair(ccx, tmp_path):
+    from dvp_copilot import cantilever
+
+    run = cantilever.solve(cantilever.model(), cantilever.spec(), tmp_path, title="hand check", run_id="c")
+    exp = cantilever.expected()
+    assert run.max_displacement == pytest.approx(exp["tip_deflection"], rel=0.01)
+    # The root integration point sits a quarter-element in, so allow the moment drop over it.
+    assert run.max_von_mises == pytest.approx(exp["root_von_mises"], rel=0.05)
+    assert Path(run.bdf).exists() and Path(run.hwascii).read_text().startswith("ALTAIR ASCII FILE")
