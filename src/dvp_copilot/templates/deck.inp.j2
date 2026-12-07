@@ -7,7 +7,7 @@
 *DENSITY
 {{ material.density }}
 {% for s in sections %}** {{ s.group }}: OD {{ s.od }} x {{ s.t }} mm
-*BEAM GENERAL SECTION, ELSET={{ s.elset }}, MATERIAL={{ material.name }}, SECTION=GENERAL
+*BEAM SECTION, ELSET={{ s.elset }}, MATERIAL={{ material.name }}, SECTION=GENERAL
 {{ "%.6g"|format(s.A) }}, {{ "%.6g"|format(s.I) }}, 0., {{ "%.6g"|format(s.I) }}, {{ "%.6g"|format(s.J) }}
 {{ s.orient }}
 {% endfor %}*BOUNDARY

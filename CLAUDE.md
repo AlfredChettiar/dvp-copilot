@@ -26,7 +26,7 @@ load case through typed, tested tools, checks the model, solves it in CalculiX a
 CalculiX `ccx` (2.21+). Found via `CCX_PATH`, else `ccx` on `PATH`. On Windows with PrePoMax:
 `CCX_PATH=C:\...\PrePoMax v3.0.0\Solver\ccx_dynamic.exe`.
 
-Beams are CalculiX's `U1` user element (Timoshenko beam, `*BEAM GENERAL SECTION,SECTION=GENERAL`). ccx rejects
+Beams are CalculiX's `U1` user element (Timoshenko beam, `*BEAM SECTION,SECTION=GENERAL`). ccx rejects
 `PIPE` sections on `B31`, and the expanded `B32R` pipe gives spurious reactions. U1 quirks in ccx 2.22, all pinned
 in `tests/test_u1_quirks.py`:
 - Displacements and section forces are right (checked against closed form and an independent stiffness solve).

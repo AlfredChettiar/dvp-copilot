@@ -11,4 +11,4 @@ Run `.\run.bat` in this folder first. It runs the cantilever tests and writes `r
 - [x] Open `results\cantilever\CANTILEVER.inp` in a text editor. `*BOUNDARY` fixes node set ROOT in DOFs 1 to 6,
       and `*CLOAD` puts −100 N in DOF 2 at node 11.
 
-Signed off by alfred on: ____________
+Signed off by alfred on: 07/12/2026

@@ -44,7 +44,7 @@ def write_bdf(model: FrameModel, spec: LoadCaseSpec, material: Material, path: P
     for g in groups:
         gauge = model.gauge(g, spec.gauges)
         lines += [
-            f'$HMNAME PROP {pid[g]} "{g}"',
+            f'$HMNAME PROP{pid[g]:>20d}"{g}"',  # HyperMesh's fixed-width form; OptiStruct warns on others
             f"PBARL,{pid[g]},1,,TUBE",
             f",{gauge.od / 2:g},{gauge.od / 2 - gauge.t:g}",
         ]
