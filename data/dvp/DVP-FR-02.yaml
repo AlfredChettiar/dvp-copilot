@@ -1,0 +1,25 @@
+id: DVP-FR-02
+synthetic: true
+title: Front braking, 1.0 g longitudinal with 1.5 g vertical
+component: Main frame (double cradle)
+intent: >
+  Confirm the frame survives hard front-wheel braking, where the rider, pillion and engine pitch forward and the
+  steering head and down tubes take combined bending.
+setup: >
+  Apply 1.0 g longitudinal (forward, deceleration inertia) together with 1.5 g vertical (downward) inertia of the
+  rider (75 kg) on the seat, pillion (75 kg) on the pillion seat and engine (60 kg) at the engine mounts.
+  Reactions at the steering head and the swing-arm pivot.
+loads:
+  - {kind: inertia, set: SEAT, direction: "+x", mass: 75, mass_unit: kg, accel_g: 1.0, note: rider braking}
+  - {kind: inertia, set: PILLION, direction: "+x", mass: 75, mass_unit: kg, accel_g: 1.0, note: pillion braking}
+  - {kind: inertia, set: ENGINE_MOUNTS, direction: "+x", mass: 60, mass_unit: kg, accel_g: 1.0, note: engine braking}
+  - {kind: inertia, set: SEAT, direction: "-z", mass: 75, mass_unit: kg, accel_g: 1.5, note: rider vertical}
+  - {kind: inertia, set: PILLION, direction: "-z", mass: 75, mass_unit: kg, accel_g: 1.5, note: pillion vertical}
+  - {kind: inertia, set: ENGINE_MOUNTS, direction: "-z", mass: 60, mass_unit: kg, accel_g: 1.5, note: engine vertical}
+boundary_conditions:
+  - {set: SWINGARM_PIVOT, dofs: [1, 2, 3]}
+  - {set: HEAD, dofs: [2, 3]}
+material_ref: generic_tube_steel
+acceptance:
+  - {metric: max_von_mises, unit: MPa, safety_factor: 1.5}
+notes: Brake torque reacted through the fork is represented by the head constraint, not by an applied moment.

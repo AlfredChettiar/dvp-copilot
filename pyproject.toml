@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dvp-copilot"
+version = "0.0.1"
+description = "LLM plans, tested tools build the CalculiX deck: durability DVP checks on a beam frame"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+dependencies = [
+  "pydantic>=2",
+  "jinja2",
+  "numpy",
+  "pyyaml",
+  "rank_bm25",
+  "ollama",
+  "mcp",
+  "streamlit",
+  "matplotlib",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "ruff"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+dvp_copilot = ["templates/*.j2"]
+
+[tool.ruff]
+line-length = 110
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -1,0 +1,20 @@
+id: DVP-FR-05
+synthetic: true
+title: Steering head lateral stiffness
+component: Main frame (steering head to swing-arm pivot)
+intent: >
+  Check the frame's lateral stiffness between the steering head and the swing-arm pivot, which governs
+  handling precision and weave behaviour.
+setup: >
+  Fix both swing-arm pivot points in all six degrees of freedom. Apply 1 kN lateral (to the left) at the
+  steering head, shared between the top and bottom bearing points. Measure the lateral deflection at the head.
+loads:
+  - {kind: force, set: HEAD, direction: "+y", magnitude: 1.0, unit: kN, note: lateral head load}
+boundary_conditions:
+  - {set: SWINGARM_PIVOT, dofs: [1, 2, 3, 4, 5, 6]}
+material_ref: generic_tube_steel
+acceptance:
+  - {metric: set_displacement, set: HEAD, direction: y, unit: mm, limit: 8.5}
+notes: >
+  The limit corresponds to a lateral stiffness of at least about 0.12 kN/mm at the head. It is set for this
+  generic beam frame, which has a single top tube and no head gussets; production frames are much stiffer.

@@ -1,0 +1,33 @@
+# Generic double-cradle steel frame, beam model. Synthetic geometry; not any production frame.
+name: frame_beam
+description: Generic double-cradle motorcycle frame of round steel tubes, 2-node Timoshenko beams (CalculiX U1).
+units: {force: N, length: mm, mass: tonne, time: s, stress: MPa}
+axes: x forward, y to the rider's left, z up
+default_material: generic_tube_steel
+# Tube outer diameter and wall per member group, mm. Walls sit in the 1.2 to 3.2 mm gauge range.
+gauges:
+  head: {od: 50.0, t: 3.2}
+  top: {od: 38.0, t: 2.0}
+  down: {od: 32.0, t: 2.0}
+  cradle: {od: 28.6, t: 2.0}
+  seat_rail: {od: 22.2, t: 1.6}
+  seat_stay: {od: 19.0, t: 1.2}
+  cross: {od: 22.2, t: 1.6}
+# Expected steel mass per group at the gauges above (density 7.85e-9 t/mm^3), kg.
+# Filled from the generator once and checked by tests; the mass check scales each by wall area when gauges change.
+expected_mass_kg:
+  head: 0.666
+  top: 1.414
+  down: 1.039
+  cradle: 3.111
+  seat_rail: 0.786
+  seat_stay: 0.515
+  cross: 0.910
+mass_tolerance: 0.02
+sets:
+  HEAD: Steering head, top and bottom bearing points.
+  SWINGARM_PIVOT: Left and right swing-arm pivot points on the cradle.
+  ENGINE_MOUNTS: Front mounts at the down tube feet and rear lower mounts.
+  SEAT: Seat rail nodes under the rider (x from -200 to 0 mm).
+  PILLION: Seat rail nodes under the pillion (x from -340 to -200 mm).
+  LUGGAGE: Tail nodes for the luggage rack (x below -380 mm).

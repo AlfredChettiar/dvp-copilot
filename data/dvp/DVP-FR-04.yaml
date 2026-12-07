@@ -1,0 +1,24 @@
+id: DVP-FR-04
+synthetic: true
+title: Pillion and luggage static overload
+component: Rear subframe (seat rails, seat stays)
+intent: >
+  Confirm the rear subframe takes a static overload of twice the rated pillion and twice the rated luggage
+  without yielding or sagging enough to foul the rear wheel or the seat.
+setup: >
+  Apply 2 x rated pillion mass (rated pillion 75 kg) at the pillion seat and 2 x rated luggage at the luggage
+  rack, both at 1 g downward. The rated luggage capacity is taken from the vehicle specification sheet.
+  Reactions at the steering head and the swing-arm pivot.
+loads:
+  - {kind: inertia, set: PILLION, direction: "-z", mass: 75, mass_unit: kg, accel_g: 1.0, multiplier: 2.0, note: 2 x rated pillion}
+  - {kind: inertia, set: LUGGAGE, direction: "-z", mass: null, mass_unit: kg, accel_g: 1.0, multiplier: 2.0, param: rated_luggage_mass, note: 2 x rated luggage (from the vehicle specification sheet)}
+boundary_conditions:
+  - {set: SWINGARM_PIVOT, dofs: [1, 2, 3]}
+  - {set: HEAD, dofs: [2, 3]}
+material_ref: generic_tube_steel
+acceptance:
+  - {metric: max_von_mises, unit: MPa, safety_factor: 1.25}
+  - {metric: max_displacement, unit: mm, limit: 5.0}
+notes: >
+  The rated luggage mass is vehicle specific and is not given in this clause; ask for it. Displacement is the
+  total displacement magnitude anywhere on the frame.

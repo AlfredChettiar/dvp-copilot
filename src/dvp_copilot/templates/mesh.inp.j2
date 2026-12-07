@@ -1,0 +1,10 @@
+*NODE, NSET=NALL
+{% for nid, xyz in nodes %}{{ nid }}, {{ "%.4f"|format(xyz[0]) }}, {{ "%.4f"|format(xyz[1]) }}, {{ "%.4f"|format(xyz[2]) }}
+{% endfor %}*USER ELEMENT, TYPE=U1, INTEGRATION POINTS=2, MAXDOF=6, NODES=2
+{% for elset, elems in elsets %}*ELEMENT, TYPE=U1, ELSET={{ elset }}
+{% for eid, n1, n2 in elems %}{{ eid }}, {{ n1 }}, {{ n2 }}
+{% endfor %}{% endfor %}*ELSET, ELSET=EALL
+{% for elset, _ in elsets %}{{ elset }}
+{% endfor %}{% for name, ids in nsets %}*NSET, NSET={{ name }}
+{% for chunk in ids|batch(10) %}{{ chunk|join(", ") }}
+{% endfor %}{% endfor %}

@@ -1,0 +1,25 @@
+id: DVP-FR-01
+synthetic: true
+title: Vertical bump, rider and pillion, 3 g
+component: Main frame (double cradle)
+intent: >
+  Confirm the frame carries a hard vertical bump, such as a pothole or speed breaker taken at speed, with
+  rider, pillion and engine on board, without yielding. The vertical bump case sizes the seat rails,
+  the rear cradle and the upper pivot region.
+setup: >
+  Apply 3.0 g vertical (downward) inertia of the rider (75 kg) on the seat, the pillion (75 kg) on the pillion
+  seat and the engine (60 kg) at the engine mounts. Frame self weight is neglected. Reactions are taken at the
+  steering head and the swing-arm pivot.
+loads:
+  - {kind: inertia, set: SEAT, direction: "-z", mass: 75, mass_unit: kg, accel_g: 3.0, note: rider}
+  - {kind: inertia, set: PILLION, direction: "-z", mass: 75, mass_unit: kg, accel_g: 3.0, note: pillion}
+  - {kind: inertia, set: ENGINE_MOUNTS, direction: "-z", mass: 60, mass_unit: kg, accel_g: 3.0, note: engine}
+boundary_conditions:
+  - {set: SWINGARM_PIVOT, dofs: [1, 2, 3]}
+  - {set: HEAD, dofs: [2, 3]}
+material_ref: generic_tube_steel
+acceptance:
+  - {metric: max_von_mises, unit: MPa, safety_factor: 1.5}
+notes: >
+  Static equivalent of a dynamic bump event; dynamic amplification is inside the 3 g factor. Beam stresses are
+  nominal: joint and weld stress concentration is assessed separately.
