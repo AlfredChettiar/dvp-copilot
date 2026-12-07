@@ -13,6 +13,10 @@ load case through typed, tested tools, checks the model, solves it in CalculiX a
 - Every solve also writes a HyperView pair: `<clause>.bdf` (Nastran model) and `<clause>.hwascii` (Altair ASCII
   results), from `hyperview.py`. HyperView does not read `.frd`. Tests check both, and run Altair's `hvtrans` when
   HyperWorks is installed. `.frd`/`.dat` stay ASCII too.
+- **Phase gate (alfred's rule):** a milestone is done only when its automated tests pass **and** alfred has signed
+  off its manual checklist in `verification/manual/<milestone>.md`. Do not start the next milestone before both.
+  For every milestone, write `docs/progress/<milestone>.md` (built, decisions, auto results) and its manual
+  checklist (hand calcs, HyperView steps), and update the table in `docs/progress/README.md`.
 - Read `docs/PLAN.md` and work only on the current milestone. Git workflow: `docs/GIT_WORKFLOW.md`.
 
 ## Solver

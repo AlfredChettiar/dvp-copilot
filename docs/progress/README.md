@@ -1,0 +1,16 @@
+# Progress log
+
+One file per milestone: what was built, the decisions taken and why, and the automated test results.
+The matching manual checklist for each milestone is in [`verification/manual/`](../../verification/manual/).
+
+**Gate:** a milestone is done only when its automated tests pass **and** alfred has ticked every box in its
+manual checklist. The next milestone does not start before both.
+
+| Milestone | Status | Auto tests | Manual check |
+|---|---|---|---|
+| [M0: repo and solver](M0.md) | Built | Pass | Waiting for alfred |
+| [M1: tools without an LLM](M1.md) | Built | Pass (29) | Waiting for alfred |
+| M2: agent on a local model | Not started (gated on M1 manual check) | | |
+| M3: demoable MVP | Not started | | |
+| M4: benchmark and Claude arm | Not started | | |
+| M5: surrogate tie-in and polish | Not started | | |
