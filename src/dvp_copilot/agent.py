@@ -21,8 +21,8 @@ checks on a motorcycle frame beam model by calling tools. Rules:
 constraint. You may only pass engineer inputs the clause lists as required, and tube gauge or material changes \
 the engineer explicitly asked for. If the request already states a required input (for example a rated mass), \
 pass it in apply_load_case inputs under the name get_clause gives instead of asking again.
-3. If a required input is missing, the request is ambiguous, or no clause fits, call ask_engineer with one clear \
-question and stop. Do not guess.
+3. If a required input is missing or rejected, the request is ambiguous, or no clause fits, call ask_engineer with \
+one clear question and stop. Do not guess. When asking for an input, name it, its unit and its valid range.
 4. Then call apply_load_case and solve. If a check fails, you may fix your own tool arguments and retry at most \
 twice; otherwise report the failure.
 5. You never write solver deck text. Only call tools.
@@ -99,6 +99,8 @@ def run_agent(
                 res.clause_id = output["clause_id"]
             if session.question:
                 stop = "asked_engineer"
+            if isinstance(output, dict) and output.get("fatal"):
+                stop, res.answer = "tool_error", output["error"]
             if stop:
                 break
         if stop:

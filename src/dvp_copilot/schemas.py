@@ -45,6 +45,7 @@ class InertiaLoad(BaseModel):
     accel_g: float
     multiplier: float = 1.0
     param: str | None = Field(None, description="name of the engineer input that supplies a missing mass")
+    param_range: tuple[float, float] | None = Field(None, description="plausible range of that input, mass_unit")
     note: str = ""
 
 

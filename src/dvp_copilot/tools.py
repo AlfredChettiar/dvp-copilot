@@ -13,8 +13,10 @@ from pydantic import BaseModel, Field
 from rank_bm25 import BM25Okapi
 
 from . import checks
+from .ccx import CcxError
 from .dvp import MissingInput, clauses, get_clause, materials, spec_from_clause
 from .frame import load_model
+from .inputs import RequiredInput
 from .run_clause import RUNS, run_spec
 from .schemas import Gauge, InertiaLoad, LoadCaseSpec
 
@@ -37,9 +39,10 @@ class LoadModelArgs(BaseModel):
 
 class ApplyLoadCaseArgs(BaseModel):
     clause_id: str = Field(description="the governing clause; its loads and constraints are used as written")
-    inputs: dict[str, float] = Field(
+    inputs: dict[str, float | str] = Field(
         default_factory=dict,
-        description="values the clause says the engineer must supply, by input name, e.g. {'rated_luggage_mass': 10}",
+        description="values the clause says the engineer must supply, by input name, in the unit get_clause gives, "
+        "e.g. {'rated_luggage_mass': 10}",
     )
     gauges: dict[str, Gauge] = Field(
         default_factory=dict,
@@ -66,6 +69,7 @@ class Session:
     spec: LoadCaseSpec | None = None
     result: dict[str, Any] | None = None
     question: str | None = None
+    pending: list[RequiredInput] = field(default_factory=list)  # inputs the engineer still has to give
     log: list[dict] = field(default_factory=list)
 
     # --- tools -------------------------------------------------------------------------------------------------
@@ -82,14 +86,9 @@ class Session:
 
     def get_clause(self, a: GetClauseArgs) -> dict:
         c = get_clause(a.clause_id)
-        needs = [
-            {"name": ld.param, "unit": ld.mass_unit, "meaning": ld.note,
-             "how_to_supply": f"apply_load_case(inputs={{'{ld.param}': <value in {ld.mass_unit}>}}); "
-                              "use the value if the request already states it, otherwise ask the engineer"}
-            for ld in c.loads
-            if isinstance(ld, InertiaLoad) and ld.mass is None and ld.param
-        ]  # fmt: skip
-        return {**c.model_dump(exclude={"synthetic"}), "engineer_inputs_required": needs}
+        needs = [RequiredInput.from_load(ld) for ld in c.loads if isinstance(ld, InertiaLoad) and ld.mass is None]
+        self.pending = needs
+        return {**c.model_dump(exclude={"synthetic"}), "engineer_inputs_required": [n.as_dict() for n in needs]}
 
     def load_model(self, a: LoadModelArgs) -> dict:
         m = load_model(a.name)
@@ -113,10 +112,13 @@ class Session:
             self.spec = spec_from_clause(a.clause_id, a.inputs, a.gauges, a.material)
         except MissingInput as e:
             self.spec = None
+            self.pending = [n for n in self._needs(a.clause_id) if n.name in e.items]
             return {"status": "missing_input", "missing": e.items,
                     "instruction": "Do not guess. Call ask_engineer for these values."}  # fmt: skip
         return {"status": "staged", "clause_id": a.clause_id, "loads": [ld.model_dump() for ld in self.spec.loads],
                 "constraints": [c.model_dump() for c in self.spec.constraints],
+                "engineer_inputs": {ld.param: f"{ld.mass:g} {ld.mass_unit}" for ld in self.spec.loads
+                                    if isinstance(ld, InertiaLoad) and ld.param},
                 "gauge_overrides": {g: v.model_dump() for g, v in a.gauges.items()},
                 "material": self.spec.material}  # fmt: skip
 
@@ -150,6 +152,10 @@ class Session:
     def ask_engineer(self, a: AskEngineerArgs) -> dict:
         self.question = a.question
         return {"status": "question sent to the engineer; stop and wait"}
+
+    def _needs(self, clause_id: str) -> list[RequiredInput]:
+        return [RequiredInput.from_load(ld) for ld in get_clause(clause_id).loads
+                if isinstance(ld, InertiaLoad) and ld.mass is None]  # fmt: skip
 
     def _staged(self) -> LoadCaseSpec:
         if self.spec is None:
@@ -191,5 +197,7 @@ class Session:
         args = model.model_validate(raw_args or {})  # ValidationError is handled by the agent loop
         try:
             return getattr(self, name)(args)
-        except (KeyError, ValueError) as e:
+        except CcxError as e:  # solver missing or failed: nothing the model can fix, so the agent stops
+            return {"error": f"solver error: {e}", "fatal": True}
+        except (KeyError, ValueError) as e:  # includes InputError: the model can correct or ask the engineer
             return {"error": str(e).strip("'\"")}

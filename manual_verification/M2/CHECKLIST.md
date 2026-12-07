@@ -22,9 +22,14 @@ It takes about 15 to 20 minutes on this PC. Each request's tool calls print as i
 - [ ] Open the solved deck's `.bdf` and `.hwascii` (paths in the trace, under `files`) in HyperView.
 
 ## Try it yourself (interactive)
-- [ ] From the repo root, ask your own question and answer the agent when it asks:
+- [ ] From the repo root, in a plain PowerShell window (no CCX_PATH needed; CalculiX is found in the PrePoMax
+      folder), ask your own question and answer the agent when it asks:
       `.venv\Scripts\dvp-copilot ask "Check the rear subframe for the pillion and luggage overload case"`
-      It should ask for the rated luggage mass; type `10 kg` and it should solve DVP-FR-04 and PASS.
+      It asks for the rated luggage mass and prints what it expects: a number in kg between 0.5 and 50.
+- [ ] Give bad answers first: `five`, `500`, `5 mm`, `between 5 and 10 kg`. Each is "Not accepted" with the reason,
+      and it asks again. The LLM is not called for these.
+- [ ] Then answer in any plain form: `5`, `5 kg` or `the rated luggage mass is 5 kg`. It prints
+      "Accepted: rated_luggage_mass = 5 kg", solves DVP-FR-04 and PASSes (about 94 MPa, 3.1 mm).
 - [ ] Ask something outside the DVPs (for example a fatigue life question). It should ask or decline,
       not invent a load case.
 

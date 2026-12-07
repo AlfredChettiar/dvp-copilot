@@ -17,6 +17,7 @@ import yaml
 
 from .agent import AgentResult, run_agent
 from .backends.ollama import DEFAULT_MODEL, OllamaBackend
+from .inputs import InputError, RequiredInput
 from .run_clause import RUNS
 from .tools import Session
 
@@ -30,6 +31,26 @@ def _print_result(res: AgentResult) -> None:
         print(f"\n{res.answer}")
     print(f"\n  stop: {res.stop_reason}; clause: {res.clause_id}; overall: {res.overall}; {res.seconds} s")
     print(f"  trace: {res.trace_file}")
+
+
+def collect_inputs(pending: list[RequiredInput], read=input, write=print) -> str | None:
+    """Ask the engineer for each pending input until the answer parses and is in range; the agent only ever sees
+    checked values. Returns the message for the agent, or None if the engineer stops (blank answer)."""
+    values = []
+    for need in pending:
+        write(f"\nExpected: {need.expected()}")
+        while True:
+            answer = read(f"{need.name} (blank to stop): ").strip()
+            if not answer:
+                return None
+            try:
+                value = need.parse(answer)
+                break
+            except InputError as e:
+                write(f"  Not accepted: {e}")
+        write(f"  Accepted: {need.name} = {value:g} {need.unit}")
+        values.append(f"{need.name} = {value:g} {need.unit}")
+    return "Engineer inputs (checked): " + "; ".join(values) + ". Use these values in apply_load_case inputs."
 
 
 def grade(res: AgentResult, expected: dict) -> tuple[bool, str]:
@@ -68,8 +89,11 @@ def main(argv: list[str] | None = None) -> int:
         )
         _print_result(res)
         while res.question and sys.stdin.isatty():
-            answer = input("\nYour answer (blank to stop): ").strip()
-            if not answer:
+            if session.pending:  # the clause needs numbers: parse and check them here, not in the LLM
+                answer = collect_inputs(session.pending)
+            else:
+                answer = input("\nYour answer (blank to stop): ").strip() or None
+            if answer is None:
                 break
             session.question = None
             res, history, session = run_agent(answer, backend, retrieval, history, session, args.out)
