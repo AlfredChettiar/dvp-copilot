@@ -118,6 +118,7 @@ class Session:
             self.pending = [n for n in self._needs(a.clause_id) if n.name in e.items]
             return {"status": "missing_input", "missing": e.items,
                     "instruction": "Do not guess. Call ask_engineer for these values."}  # fmt: skip
+        self.pending = []
         return {"status": "staged", "clause_id": a.clause_id, "loads": [ld.model_dump() for ld in self.spec.loads],
                 "constraints": [c.model_dump() for c in self.spec.constraints],
                 "engineer_inputs": {ld.param: f"{ld.mass:g} {ld.mass_unit}" for ld in self.spec.loads
@@ -147,7 +148,7 @@ class Session:
                 "overall": "PASS"
                 if all(c.passed for c in results) and all(v.passed for v in verdicts)
                 else "FAIL",
-                "files": {"deck": run.deck, "bdf": run.bdf, "hwascii": run.hwascii},
+                "files": {"deck": run.deck, "dat": run.dat, "bdf": run.bdf, "hwascii": run.hwascii},
             }
         self.result = out
         return out

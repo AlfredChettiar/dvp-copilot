@@ -104,3 +104,13 @@ def test_get_clause_names_unit_and_meaning_of_required_inputs():
     need = Session().get_clause(GetClauseArgs(clause_id="DVP-FR-04"))["engineer_inputs_required"]
     assert [n["name"] for n in need] == ["rated_luggage_mass"]
     assert need[0]["unit"] == "kg" and "luggage" in need[0]["meaning"].lower()
+
+
+def test_empty_reply_gets_one_nudge(tmp_path):
+    # seen live in the app: a second request in one conversation came back with no text and no tool call
+    backend = ScriptedBackend([_turn(), _turn(("ask_engineer", {"question": "Which clause?"})), _turn(), _turn()])
+    res, messages, _ = run_agent("side stand?", backend, session=Session(out_dir=tmp_path))
+    assert res.stop_reason == "asked_engineer"
+    assert any(m["role"] == "user" and "empty" in m["content"] for m in messages)
+    res, _, _ = run_agent("still nothing", backend, history=messages, session=Session(out_dir=tmp_path))
+    assert (res.stop_reason, res.answer) == ("answer", "")  # only one nudge per request, then it stops

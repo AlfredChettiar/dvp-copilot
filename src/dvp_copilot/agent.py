@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -14,6 +15,7 @@ from .scope import refusal, unsupported
 from .tools import Session
 
 MAX_TOOL_CALLS = 12
+EMPTY_NUDGE = "Your reply was empty. Handle my last request now: call the tools it needs, following the rules."
 
 SYSTEM_PROMPT = """You are DVP Copilot, an assistant to a CAE durability engineer. You set up and run durability \
 checks on a motorcycle frame beam model by calling tools. Rules:
@@ -53,10 +55,12 @@ def run_agent(
     history: list[dict] | None = None,
     session: Session | None = None,
     trace_dir: Path | None = None,
+    on_tool: Callable[[dict], None] | None = None,
 ) -> tuple[AgentResult, list[dict], Session]:
     """Run one request to a final answer, a question for the engineer, or the tool-call limit.
 
     Returns the result, the message history (to continue after the engineer answers) and the tool session.
+    ``on_tool`` is called with each tool call and its result as it happens (the app's live trace).
     """
     session = session or Session(retrieval=retrieval)
     find = "search_dvp" if retrieval else "list_dvp, then pick by title"
@@ -64,7 +68,7 @@ def run_agent(
     messages.append({"role": "user", "content": request})
     res = AgentResult(request=request, backend=backend.name, retrieval=retrieval)
     t0 = time.perf_counter()
-    invalid_retry_used = False
+    invalid_retry_used = empty_retry_used = False
     if kind := unsupported(request):  # decided in code: BM25 always returns some clause
         res.answer, res.stop_reason = refusal(kind), "out_of_scope"
     while not res.stop_reason:
@@ -73,6 +77,11 @@ def run_agent(
             {"role": "assistant", "content": turn.content,
              "tool_calls": [{"function": {"name": c.name, "arguments": c.arguments}} for c in turn.tool_calls]}
         )  # fmt: skip
+        if not turn.tool_calls and not turn.content.strip() and not empty_retry_used:
+            # qwen3 sometimes returns nothing on a follow-up request in a long conversation: nudge once
+            empty_retry_used = True
+            messages.append({"role": "user", "content": EMPTY_NUDGE})
+            continue
         if not turn.tool_calls:
             res.answer, res.stop_reason = turn.content, "answer"
             break
@@ -91,6 +100,8 @@ def run_agent(
                 invalid_retry_used = True
             entry["result"] = output
             res.tool_calls.append(entry)
+            if on_tool:
+                on_tool(entry)
             messages.append(
                 {"role": "tool", "content": json.dumps(output, default=str), "tool_name": call.name}
             )
