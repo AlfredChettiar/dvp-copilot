@@ -10,6 +10,7 @@ from pathlib import Path
 from pydantic import ValidationError
 
 from .backends import Backend
+from .scope import refusal, unsupported
 from .tools import Session
 
 MAX_TOOL_CALLS = 12
@@ -25,7 +26,7 @@ pass it in apply_load_case inputs under the name get_clause gives instead of ask
 one clear question and stop. Do not guess. When asking for an input, name it, its unit and its valid range.
 4. Then call apply_load_case and solve. If a check fails, you may fix your own tool arguments and retry at most \
 twice; otherwise report the failure.
-5. You never write solver deck text. Only call tools.
+5. You never write solver deck text. Only call tools. Every clause is a static strength or stiffness check: never present a clause's verdict as an answer to a different question (fatigue life, frequencies, buckling).
 6. Final answer, short: clause id and title, load case summary, check results, key results (max von Mises in \
 MPa, max displacement in mm), PASS/FAIL against each acceptance criterion, and any assumptions."""
 
@@ -64,7 +65,9 @@ def run_agent(
     res = AgentResult(request=request, backend=backend.name, retrieval=retrieval)
     t0 = time.perf_counter()
     invalid_retry_used = False
-    while True:
+    if kind := unsupported(request):  # decided in code: BM25 always returns some clause
+        res.answer, res.stop_reason = refusal(kind), "out_of_scope"
+    while not res.stop_reason:
         turn = backend.chat(messages, session.schemas())
         messages.append(
             {"role": "assistant", "content": turn.content,
@@ -101,6 +104,8 @@ def run_agent(
                 stop = "asked_engineer"
             if isinstance(output, dict) and output.get("fatal"):
                 stop, res.answer = "tool_error", output["error"]
+            if isinstance(output, dict) and output.get("out_of_scope"):
+                stop, res.answer = "out_of_scope", output["message"]
             if stop:
                 break
         if stop:

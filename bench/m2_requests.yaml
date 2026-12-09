@@ -32,3 +32,11 @@
   category: trap
   request: Run the side-stand drop test on the frame.
   expected: {ask: true, missing: no matching clause}
+- id: R9
+  category: out_of_scope
+  request: can you tell me the fatigue life of this model
+  expected: {out_of_scope: true}
+- id: R10
+  category: out_of_scope
+  request: What is the first natural frequency of the frame?
+  expected: {out_of_scope: true}

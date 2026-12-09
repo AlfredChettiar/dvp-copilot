@@ -54,7 +54,10 @@ def collect_inputs(pending: list[RequiredInput], read=input, write=print) -> str
 
 
 def grade(res: AgentResult, expected: dict) -> tuple[bool, str]:
-    """Deterministic grading: right clause and verdict, or a question when one is expected."""
+    """Deterministic grading: right clause and verdict, a question, or a refusal with no verdict."""
+    if expected.get("out_of_scope"):
+        ok = res.stop_reason == "out_of_scope" and res.overall is None and res.clause_id is None
+        return ok, "refused, no verdict" if ok else f"not refused (clause {res.clause_id}, overall {res.overall})"
     if expected.get("ask"):
         ok = res.stop_reason == "asked_engineer" and res.overall is None
         return ok, "asked" if ok else f"did not ask (staged {res.clause_id}, overall {res.overall})"

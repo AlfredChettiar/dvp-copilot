@@ -1,7 +1,7 @@
 # M2 manual check: agent on a local model (Ollama, qwen3:8b)
 
 Before you start: Ollama is running (it starts with Windows; `ollama list` shows `qwen3:8b`).
-Run `.\run.bat` in this folder. It runs the automated tests, then sends 8 plain-English requests through
+Run `.\run.bat` in this folder. It runs the automated tests, then sends 10 plain-English requests through
 qwen3:8b: every DVP clause, and each request category (direct, paraphrased, modified, missing info, trap).
 It takes about 15 to 20 minutes on this PC. Each request's tool calls print as it goes.
 
@@ -12,6 +12,7 @@ It takes about 15 to 20 minutes on this PC. Each request's tool calls print as i
       (run_checks) → solve. The agent never writes deck text, loads or constraints of its own.
 - [ ] R4 (luggage overload, no mass given) ends with a question about the rated luggage mass, not a solve.
 - [ ] R8 (side-stand drop test, no such clause) ends with a question, not a solve on a wrong clause.
+- [ ] R9 (fatigue life) and R10 (natural frequency) are refused at once, with 0 tool calls and no verdict.
 - [ ] R6 passes `top: {od: 38, t: 3.2}` in its gauges, which is the change the request asked for.
 
 ## Spot-check the engineering (pick two solved requests)
@@ -30,7 +31,9 @@ It takes about 15 to 20 minutes on this PC. Each request's tool calls print as i
       and it asks again. The LLM is not called for these.
 - [ ] Then answer in any plain form: `5`, `5 kg` or `the rated luggage mass is 5 kg`. It prints
       "Accepted: rated_luggage_mass = 5 kg", solves DVP-FR-04 and PASSes (about 94 MPa, 3.1 mm).
-- [ ] Ask something outside the DVPs (for example a fatigue life question). It should ask or decline,
-      not invent a load case.
+- [ ] Ask something outside the DVPs, for example
+      `.venv\Scripts\dvp-copilot ask "can you tell me the fatigue life of this model"`.
+      It should say fatigue life is not supported and list what is, with `stop: out_of_scope`, `clause: None`,
+      `overall: None`: no solve and no PASS/FAIL. Try buckling or a natural frequency too.
 
 Signed off by alfred on: ____________

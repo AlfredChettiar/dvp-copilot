@@ -19,6 +19,7 @@ from .frame import load_model
 from .inputs import RequiredInput
 from .run_clause import RUNS, run_spec
 from .schemas import Gauge, InertiaLoad, LoadCaseSpec
+from .scope import refusal, unsupported
 
 
 def _tokens(text: str) -> list[str]:
@@ -73,7 +74,9 @@ class Session:
     log: list[dict] = field(default_factory=list)
 
     # --- tools -------------------------------------------------------------------------------------------------
-    def search_dvp(self, a: SearchDvpArgs) -> list[dict]:
+    def search_dvp(self, a: SearchDvpArgs) -> list[dict] | dict:
+        if kind := unsupported(a.query):
+            return {"out_of_scope": kind, "message": refusal(kind)}
         cs = list(clauses().values())
         bm25 = BM25Okapi([_tokens(c.text()) for c in cs])
         scores = bm25.get_scores(_tokens(a.query))
