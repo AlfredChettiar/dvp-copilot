@@ -10,7 +10,7 @@ manual checklist. The next milestone does not start before both.
 |---|---|---|---|
 | [M0: repo and solver](M0.md) | **Done** | Pass | Signed off by alfred, 07/12/2026 |
 | [M1: tools without an LLM](M1.md) | **Done** | Pass (31) | Signed off by alfred, 07/12/2026 |
-| M2: agent on a local model | Built, waiting for manual check | Pass (72 tests; live batch 10/10) | |
-| M3: demoable MVP | Not started | | |
+| [M2: agent on a local model](M2.md) | **Done** | Pass (72 tests; live batch 10/10) | Signed off by alfred, 09/12/2026 |
+| M3: demoable MVP | In progress | | |
 | M4: benchmark and Claude arm | Not started | | |
 | M5: surrogate tie-in and polish | Not started | | |
