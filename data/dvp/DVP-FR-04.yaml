@@ -11,7 +11,7 @@ setup: >
   Reactions at the steering head and the swing-arm pivot.
 loads:
   - {kind: inertia, set: PILLION, direction: "-z", mass: 75, mass_unit: kg, accel_g: 1.0, multiplier: 2.0, note: 2 x rated pillion}
-  - {kind: inertia, set: LUGGAGE, direction: "-z", mass: null, mass_unit: kg, accel_g: 1.0, multiplier: 2.0, param: rated_luggage_mass, note: 2 x rated luggage (from the vehicle specification sheet)}
+  - {kind: inertia, set: LUGGAGE, direction: "-z", mass: null, mass_unit: kg, accel_g: 1.0, multiplier: 2.0, param: rated_luggage_mass, param_range: [0.5, 50], note: 2 x rated luggage (from the vehicle specification sheet)}
 boundary_conditions:
   - {set: SWINGARM_PIVOT, dofs: [1, 2, 3]}
   - {set: HEAD, dofs: [2, 3]}

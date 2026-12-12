@@ -7,6 +7,7 @@ from functools import cache
 import yaml
 
 from .frame import ROOT
+from .inputs import RequiredInput
 from .schemas import DvpClause, Gauge, InertiaLoad, LoadCaseSpec, Material
 
 DATA = ROOT / "data"
@@ -44,7 +45,7 @@ def get_clause(clause_id: str) -> DvpClause:
 
 def spec_from_clause(
     clause_id: str,
-    params: dict[str, float] | None = None,
+    params: dict[str, float | str] | None = None,
     gauges: dict[str, Gauge] | None = None,
     material: str | None = None,
 ) -> LoadCaseSpec:
@@ -55,7 +56,8 @@ def spec_from_clause(
     for load in clause.loads:
         if isinstance(load, InertiaLoad) and load.mass is None:
             if load.param in params:
-                load = load.model_copy(update={"mass": params[load.param]})
+                mass = RequiredInput.from_load(load).parse(params[load.param])  # InputError if implausible
+                load = load.model_copy(update={"mass": mass})
             else:
                 missing.append(load.param or f"mass at {load.set}")
         loads.append(load)

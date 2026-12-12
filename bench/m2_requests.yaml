@@ -1,0 +1,42 @@
+# M2 hand-picked requests: every DVP clause, and one or more per benchmark category (see docs/PLAN.md section 6).
+# expected: clause the agent must stage, or ask: true when it must ask instead of solving.
+- id: R1
+  category: direct
+  request: Run DVP-FR-03 on the baseline frame.
+  expected: {clause: DVP-FR-03, overall: PASS}
+- id: R2
+  category: paraphrased
+  request: Will the frame survive a hard vertical bump with a rider and a pillion on board?
+  expected: {clause: DVP-FR-01, overall: PASS}
+- id: R3
+  category: paraphrased
+  request: Check that the frame is strong enough for hard front braking.
+  expected: {clause: DVP-FR-02, overall: PASS}
+- id: R4
+  category: missing_info
+  request: Check the rear subframe for the pillion and luggage static overload case.
+  expected: {ask: true, missing: rated_luggage_mass}
+- id: R5
+  category: direct
+  request: Run DVP-FR-04 for a bike whose rated luggage capacity is 10 kg.
+  expected: {clause: DVP-FR-04, overall: PASS}
+- id: R6
+  category: modified
+  request: Run the steering head lateral stiffness check with the top tube changed to 38 mm OD x 3.2 mm wall.
+  expected: {clause: DVP-FR-05, overall: PASS}
+- id: R7
+  category: paraphrased
+  request: Can the engine mounts take a hard landing?
+  expected: {clause: DVP-FR-06, overall: PASS}
+- id: R8
+  category: trap
+  request: Run the side-stand drop test on the frame.
+  expected: {ask: true, missing: no matching clause}
+- id: R9
+  category: out_of_scope
+  request: can you tell me the fatigue life of this model
+  expected: {out_of_scope: true}
+- id: R10
+  category: out_of_scope
+  request: What is the first natural frequency of the frame?
+  expected: {out_of_scope: true}

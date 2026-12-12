@@ -18,21 +18,35 @@ from .ccx import run_ccx
 from .deck_builder import build_deck, nodal_forces
 from .dvp import MissingInput, get_clause, materials, spec_from_clause
 from .frame import ROOT, FrameModel, load_model
+from .hyperview import write_bdf, write_hwascii
 from .results import displacements, element_von_mises, evaluate, reaction_sum, read_dat
 from .schemas import CheckResult, Gauge, LoadCaseSpec, RunResult, Verdict
 
 RUNS = ROOT / "runs"
 
 
-def solve(model: FrameModel, spec: LoadCaseSpec, out_dir: Path = RUNS) -> RunResult:
+def solve(
+    model: FrameModel,
+    spec: LoadCaseSpec,
+    out_dir: Path = RUNS,
+    title: str | None = None,
+    run_id: str | None = None,
+) -> RunResult:
+    """Deck, CalculiX solve, then results; every solve also writes the HyperView .bdf + .hwascii pair."""
     material = materials()[spec.material]
-    run_id = f"{spec.clause_id}_{time.strftime('%Y%m%d-%H%M%S')}_{time.perf_counter_ns() % 10**6:06d}"
+    run_id = (
+        run_id or f"{spec.clause_id}_{time.strftime('%Y%m%d-%H%M%S')}_{time.perf_counter_ns() % 10**6:06d}"
+    )
     run_dir = Path(out_dir) / run_id
-    run_dir.mkdir(parents=True)
+    run_dir.mkdir(parents=True, exist_ok=True)
     inp = run_dir / f"{spec.clause_id}.inp"
     inp.write_text(build_deck(model, spec, material))
     ccx = run_ccx(inp)
     dat = read_dat(ccx.dat)
+    bdf = write_bdf(model, spec, material, inp.with_suffix(".bdf"))
+    hwascii = write_hwascii(
+        dat, model, spec, title or get_clause(spec.clause_id).title, inp.with_suffix(".hwascii")
+    )
     vm = element_von_mises(dat, model, spec)
     disp = displacements(dat)
     e_max = max(vm, key=vm.get)
@@ -50,6 +64,8 @@ def solve(model: FrameModel, spec: LoadCaseSpec, out_dir: Path = RUNS) -> RunRes
         deck=str(inp),
         frd=str(ccx.frd),
         dat=str(ccx.dat),
+        bdf=str(bdf),
+        hwascii=str(hwascii),
         solve_seconds=ccx.seconds,
         max_von_mises=vm[e_max],
         max_von_mises_element=e_max,
@@ -86,6 +102,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--param", action="append", default=[], help="engineer input, name=value")
     ap.add_argument("--gauge", action="append", default=[], help="group=ODxT in mm, e.g. down=32x2.6")
     ap.add_argument("--material")
+    ap.add_argument("--out", type=Path, default=RUNS, help="folder for run outputs (default: runs/)")
     args = ap.parse_args(argv)
     gauges = {
         g: Gauge(od=float(v.split("x")[0]), t=float(v.split("x")[1])) for g, v in _kv(args.gauge).items()
@@ -97,7 +114,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"ASK ENGINEER: {e}  (pass --param name=value)")
         return 2
     t0 = time.perf_counter()
-    results, run, verdicts = run_spec(spec)
+    results, run, verdicts = run_spec(spec, args.out)
     print(f"\n{spec.clause_id}: {get_clause(spec.clause_id).title}")
     for c in results:
         print(f"  [{'ok' if c.passed else 'FAIL'}] {c.name:20s} {c.message}")
@@ -115,7 +132,8 @@ def main(argv: list[str] | None = None) -> int:
         )
     ok = all(c.passed for c in results) and all(v.passed for v in verdicts)
     print(f"\n  OVERALL: {'PASS' if ok else 'FAIL'}   deck {run.deck}")
-    print(f"  ASCII results for HyperView: {run.frd}   ({time.perf_counter() - t0:.1f} s total)")
+    print(f"  HyperView: model {run.bdf}")
+    print(f"             results {run.hwascii}   ({time.perf_counter() - t0:.1f} s total)")
     return 0 if ok else 1
 
 
