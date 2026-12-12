@@ -208,7 +208,7 @@ function redraw() { place(currentScale()); colour(); markers(); hotspots(); }
 
 // one orchestrated moment: results grow from the grey undeformed frame into the deformed contour
 function reveal() {
-  const t0 = performance.now(), dur = reduceMotion ? 1 : 1400;
+  const t0 = performance.now(), dur = reduceMotion ? 1 : 1400 * (window.dvp?.slow ?? 1);
   const target = view.scale;
   (function tick(now) {
     const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
@@ -306,7 +306,10 @@ $("animate").onclick = (e) => {
 };
 document.querySelectorAll(".views button").forEach((b) => (b.onclick = () => setView(b.dataset.view)));
 
-renderer.setAnimationLoop(() => {
+let lastFrame = 0;
+renderer.setAnimationLoop((now) => {
+  if (now - lastFrame < (window.dvp?.frameMs ?? 0)) return; // the demo recorder throttles rendering to free the CPU
+  lastFrame = now;
   if (view.anim && field) { view.phase += 0.045; place(currentScale()); markers(); }
   controls.update();
   renderer.render(scene, camera);
@@ -421,7 +424,7 @@ function offerNext() {
 
 async function typeAndSend(text) {
   const box = $("input");
-  if (!reduceMotion) for (let i = 1; i <= text.length; i++) { box.value = text.slice(0, i); await new Promise((r) => setTimeout(r, 22)); }
+  if (!reduceMotion) for (let i = 1; i <= text.length; i++) { box.value = text.slice(0, i); await new Promise((r) => setTimeout(r, 22 * (window.dvp?.slow ?? 1))); }
   box.value = "";
   send(text);
 }
@@ -509,5 +512,5 @@ document.querySelectorAll(".mode button").forEach((b) => (b.onclick = () => setM
   resize(); setView("iso");
   scenarioButtons();
   $("guide-body").innerHTML = guideHtml(info.guide);
-  window.dvp = { send: typeAndSend, setView, view }; // for the demo recorder
+  window.dvp = { send: typeAndSend, setView, view, camera, controls, slow: 1 }; // for the demo recorder (slow stretches the animations)
 })();
