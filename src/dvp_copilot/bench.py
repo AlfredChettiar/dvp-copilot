@@ -194,7 +194,7 @@ def run_claude(request: str, retrieval: bool, model: str, out: Path, timeout: in
     cfg = {"mcpServers": {"dvp": {"command": sys.executable, "args": ["-m", "dvp_copilot.mcp_server"],
            "env": {"DVP_RETRIEVAL": "1" if retrieval else "0", "DVP_STATE": str(state), "DVP_OUT": str(work),
                    **{k: os.environ[k] for k in ("CCX_PATH",) if k in os.environ}}}}}  # fmt: skip
-    (work / "mcp.json").write_text(json.dumps(cfg, indent=2))
+    (work / "mcp.json").write_text(json.dumps(cfg, indent=2), encoding="utf-8")
     find = "search_dvp" if retrieval else "list_dvp, then pick by title"
     cmd = claude_command(request, work / "mcp.json", model, SYSTEM_PROMPT.format(find=find) + CLAUDE_RULES)
     proc = subprocess.run(
@@ -207,16 +207,18 @@ def run_claude(request: str, retrieval: bool, model: str, out: Path, timeout: in
         encoding="utf-8",
         timeout=timeout,
     )
-    (work / "claude.json").write_text(proc.stdout)
+    (work / "claude.json").write_text(proc.stdout, encoding="utf-8")
     try:
         reply = json.loads(proc.stdout)
     except json.JSONDecodeError:
         reply = {"result": "", "subtype": f"bad output (exit {proc.returncode}): {proc.stderr[-300:]}"}
+    if "hit your" in reply.get("result", "") and "limit" in reply.get("result", ""):
+        raise ClaudeNotReady(f"claude CLI: {reply.get('result')}. Rerun this setting after the reset.")
     if reply.get("is_error") and ("authenticat" in str(reply) or "Not logged in" in reply.get("result", "")):
         raise ClaudeNotReady(
             f"claude CLI: {reply.get('result')}. Run `claude` in a terminal and /login once."
         )
-    st = json.loads(state.read_text()) if state.exists() else {"calls": [], "session": {}}
+    st = json.loads(state.read_text(encoding="utf-8")) if state.exists() else {"calls": [], "session": {}}
     s = st["session"]
     session = Session(retrieval)
     session.result, session.question = s.get("result"), s.get("question")
@@ -255,6 +257,7 @@ def run(
         print(f"    {'OK  ' if g['success'] else 'MISS'} {'WRONG CASE ' if g['wrong_case'] else ''}{g['why']} "
               f"({len(o['tool_calls'])} calls, {o['seconds']} s)", flush=True)  # fmt: skip
         result = {"arm": arm, "model": model, "retrieval": retrieval, "date": time.strftime("%Y-%m-%d %H:%M"),
+                  "served_models": sorted({m for x in rows for m in x["outcome"].get("model_usage", [])}),
                   "metrics": metrics(rows), "rows": rows}  # fmt: skip
         path.write_text(
             json.dumps(result, indent=2, default=str)
@@ -270,13 +273,13 @@ def table(results_dir: Path | None = None) -> str:
     for p in sorted((results_dir or BENCH / "results").glob("*.json")):
         if p.stem.endswith("_partial"):
             continue
-        d = json.loads(p.read_text())
+        d = json.loads(p.read_text(encoding="utf-8"))
         latest[(d["arm"], d["retrieval"])] = d
     lines = [("| Arm | Model | Retrieval | Date | Success | Wrong load case | Ask recall | Ask precision | "
              "Tool calls | s / request |"), "|---|---|---|---|---|---|---|---|---|---|"]  # fmt: skip
     for (arm, ret), d in sorted(latest.items()):
         m = d["metrics"]
-        lines.append(f"| {'local (Ollama)' if arm == 'local' else 'Claude Code'} | {d['model']} | "
+        lines.append(f"| {'local (Ollama)' if arm == 'local' else 'Claude Code'} | {', '.join(d.get('served_models') or [d['model']])} | "
                      f"{'on' if ret else 'off'} | {d['date'][:10]} | {m['success']}/{m['requests']} | "
                      f"{m['wrong_case']} | {m['ask_recall']} | {m['ask_precision']} | {m['mean_tool_calls']} | "
                      f"{m['mean_seconds']} |")  # fmt: skip

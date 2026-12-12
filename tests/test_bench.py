@@ -13,7 +13,10 @@ from dvp_copilot.tools import Session
 
 def _solved(tmp_path, clause, inputs=None, gauges=None, material=None):
     s = Session(out_dir=tmp_path)
-    s.call("apply_load_case", {"clause_id": clause, "inputs": inputs or {}, "gauges": gauges or {}, "material": material})
+    s.call(
+        "apply_load_case",
+        {"clause_id": clause, "inputs": inputs or {}, "gauges": gauges or {}, "material": material},
+    )
     s.call("solve", {})
     return bench.outcome(s, "answer", "done", [{"tool": "apply_load_case"}, {"tool": "solve"}], 1.0)
 
@@ -46,7 +49,9 @@ def test_overriding_a_gauge_to_its_own_value_is_not_a_different_case(tmp_path):
 
 
 def test_solving_with_the_wrong_gauge_or_input_is_a_wrong_load_case(tmp_path):
-    g = bench.grade({"clause": "DVP-FR-05", "gauges": {"top": {"od": 38, "t": 3.2}}}, _solved(tmp_path, "DVP-FR-05"))
+    g = bench.grade(
+        {"clause": "DVP-FR-05", "gauges": {"top": {"od": 38, "t": 3.2}}}, _solved(tmp_path, "DVP-FR-05")
+    )
     assert g["wrong_case"] and not g["success"] and "gauges" in g["why"]
     o = _solved(tmp_path, "DVP-FR-04", inputs={"rated_luggage_mass": 5})
     g = bench.grade({"clause": "DVP-FR-04", "inputs": {"rated_luggage_mass": 10}}, o)
@@ -93,7 +98,9 @@ def test_claude_arm_is_limited_to_the_dvp_tools(tmp_path):
 
 
 def test_claude_arm_uses_the_code_scope_gate_without_calling_claude(tmp_path, monkeypatch):
-    monkeypatch.setattr(bench.subprocess, "run", lambda *a, **k: (_ for _ in ()).throw(AssertionError("called")))
+    monkeypatch.setattr(
+        bench.subprocess, "run", lambda *a, **k: (_ for _ in ()).throw(AssertionError("called"))
+    )
     o = bench.run_claude("can you tell me the fatigue life of this model", True, "sonnet", tmp_path)
     assert o["stop"] == "out_of_scope" and not o["solved"]
 
@@ -120,3 +127,16 @@ def test_claude_child_does_not_inherit_a_parent_session_token(monkeypatch):
     monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "x")
     env = bench.claude_env()
     assert "ANTHROPIC_AUTH_TOKEN" not in env and "CLAUDE_CODE_SESSION_ID" not in env and "PATH" in env
+
+
+def test_claude_reply_with_symbols_is_saved(tmp_path, monkeypatch):
+    # first full Claude run: replies with "≤" or "−" crashed saving claude.json on Windows (cp1252 default)
+    class Done:
+        returncode, stderr = 0, ""
+        stdout = json.dumps(
+            {"result": "max von Mises 93.8 MPa ≤ 284 MPa, −z", "subtype": "success"}, ensure_ascii=False
+        )
+
+    monkeypatch.setattr(bench.subprocess, "run", lambda *a, **k: Done())
+    o = bench.run_claude("Run DVP-FR-04 with a rated luggage mass of 5 kg.", True, "sonnet", tmp_path)
+    assert "≤" in o["answer"] and o["stop"] == "success"

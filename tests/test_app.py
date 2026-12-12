@@ -52,7 +52,9 @@ def test_conversation_checks_inputs_without_the_llm_then_solves(ccx, tmp_path):
 
 
 def test_a_later_question_does_not_reuse_the_previous_verdict(ccx, tmp_path):
-    conv = Conversation(ScriptedBackend(FR03 + [_t(("ask_engineer", {"question": "Which clause?"}))]), out_dir=tmp_path)
+    conv = Conversation(
+        ScriptedBackend(FR03 + [_t(("ask_engineer", {"question": "Which clause?"}))]), out_dir=tmp_path
+    )
     assert conv.send("hard cornering?").overall == "PASS"
     res = conv.send("and the side stand?")
     assert (res.stop_reason, res.overall) == ("asked_engineer", None)

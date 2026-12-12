@@ -32,7 +32,9 @@ def call(name: str, args: dict) -> str:
     if state := os.environ.get("DVP_STATE"):
         s = {"result": session.result, "question": session.question,
              "solved_spec": session.solved_spec.model_dump() if session.solved_spec else None}  # fmt: skip
-        Path(state).write_text(json.dumps({"calls": calls, "session": s}, indent=2, default=str))
+        Path(state).write_text(
+            json.dumps({"calls": calls, "session": s}, indent=2, default=str), encoding="utf-8"
+        )
     return json.dumps(out, default=str)
 
 

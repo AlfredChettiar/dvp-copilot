@@ -108,7 +108,9 @@ def test_get_clause_names_unit_and_meaning_of_required_inputs():
 
 def test_empty_reply_gets_one_nudge(tmp_path):
     # seen live in the app: a second request in one conversation came back with no text and no tool call
-    backend = ScriptedBackend([_turn(), _turn(("ask_engineer", {"question": "Which clause?"})), _turn(), _turn()])
+    backend = ScriptedBackend(
+        [_turn(), _turn(("ask_engineer", {"question": "Which clause?"})), _turn(), _turn()]
+    )
     res, messages, _ = run_agent("side stand?", backend, session=Session(out_dir=tmp_path))
     assert res.stop_reason == "asked_engineer"
     assert any(m["role"] == "user" and "empty" in m["content"] for m in messages)
