@@ -437,14 +437,43 @@ function scenarioButtons() {
   $("scenarios").innerHTML = "";
   for (const [key, d] of Object.entries(info.demos)) {
     const b = document.createElement("button");
-    b.textContent = d.label; b.title = d.messages[0];
+    b.className = "example";
+    b.innerHTML = `<b>${esc(d.label)}</b><span>${esc(d.about)}</span><q>${esc(d.messages[0])}</q>`;
     b.onclick = async () => {
       if (busy) return;
+      $("examples").open = false; // give the chat its room back
       if (mode === "replay") { await reset(key); nextIdx = 1; typeAndSend(d.messages[0]); }
       else typeAndSend(d.messages[0]);
     };
     $("scenarios").appendChild(b);
   }
+}
+
+function guideHtml(g) {
+  const rows = g.clauses.map((c) => `<tr><th scope="row">${esc(c.id)}</th><td><b>${esc(c.title)}</b><br><span class="muted">${esc(c.component)}</span></td>
+    <td>${c.acceptance.map(esc).join("<br>")}</td><td>${c.inputs.length ? c.inputs.map(esc).join("<br>") : "Nothing extra"}</td></tr>`).join("");
+  const groups = Object.entries(g.model.groups).map(([k, v]) => `${esc(GROUP[k] ?? k)} ${esc(v)}`).join(", ");
+  const mats = Object.entries(g.materials).map(([k, v]) => `${esc(k.replace(/_/g, " "))} (${esc(v)})`).join(", ");
+  return `<p>DVP Copilot runs <b>linear static</b> checks on one generic steel motorcycle frame: a beam model with ${g.model.nodes} nodes and ${g.model.elements} elements, solved in CalculiX. It checks it against six design verification plan (DVP) clauses. The clauses are synthetic examples written for this project, not company data.</p>
+  <h3>The six checks</h3>
+  <div class="table-wrap"><table><thead><tr><th scope="col">Clause</th><th scope="col">Check</th><th scope="col">Passes when (default steel)</th><th scope="col">You must give</th></tr></thead><tbody>${rows}</tbody></table></div>
+  <h3>What you can ask</h3>
+  <ul>
+    <li>Run a check by its id ("Run DVP-FR-02") or in your own words ("Will the frame survive hard cornering?").</li>
+    <li>Give a value a clause needs, in the request or when the agent asks. It checks the unit and the range.</li>
+    <li>Change a tube size by group, outer diameter x wall in mm. Baseline: ${groups}.</li>
+    <li>Change the material: ${mats}.</li>
+    <li>Ask for a quick estimate of a wall-thickness change before solving. The estimate is a screen, never a verdict.</li>
+  </ul>
+  <h3>What it will not do</h3>
+  <ul>
+    <li>Other kinds of analysis: ${g.unsupported.map(esc).join(", ")}. These are refused before the model runs, because a static PASS does not answer them.</li>
+    <li>Invent a load, a mass or a constraint. If the clause or your request does not give it, the agent asks.</li>
+    <li>Write the solver deck. The model only chooses tools; tested code builds the deck from the clause.</li>
+    <li>Other geometry: no shell or solid models, no frames of your own, no welds, brackets or bushes.</li>
+    <li>Dynamic or nonlinear effects: loads are static equivalents and the material stays linear elastic.</li>
+  </ul>
+  <p class="muted">Every solve writes a .bdf deck and .hwascii results for HyperView, next to the CalculiX files.</p>`;
 }
 
 async function setMode(m) {
@@ -453,19 +482,22 @@ async function setMode(m) {
   document.querySelectorAll(".mode button").forEach((b) => b.setAttribute("aria-checked", b.dataset.mode === m));
   const box = $("input");
   box.readOnly = m === "replay";
-  box.placeholder = m === "replay" ? "Pick an example above. Switch to Live to type your own request." : "Ask for a durability check, or answer the agent's question";
+  box.placeholder = m === "replay" ? "Open Example requests above. Switch to Live to type your own request." : "Ask for a durability check, or answer the agent's question";
   await reset();
   if (m === "live") {
     const chk = await (await fetch("/api/info?check=1")).json();
     if (chk.problem) add(esc(chk.problem), "problem");
     else add(`Live mode: ${esc(chk.model)} on Ollama plans each step. On a laptop CPU a request takes about 1 to 5 minutes.`, "msg bot");
   } else {
-    add(`<h2>Pick an example above</h2><p>Replay mode plays a scripted tool plan for each example, the same steps the local model takes in live runs, with a short pause per model turn. The tools, the model checks and the CalculiX solve run live.</p>`, "empty");
+    add(`<h2>Open Example requests above</h2><p>Replay mode plays a scripted tool plan for each example, the same steps the local model takes in live runs, with a short pause per model turn. The tools, the model checks and the CalculiX solve run live.</p>`, "empty");
   }
 }
 
 $("composer").onsubmit = (e) => { e.preventDefault(); const t = $("input").value; $("input").value = ""; send(t); };
 $("input").onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("composer").requestSubmit(); } };
+document.addEventListener("click", (e) => { if (e.target.closest("#guide-open, [data-guide]")) $("guide").showModal(); });
+$("guide-close").onclick = () => $("guide").close();
+$("guide").onclick = (e) => { if (e.target === $("guide")) $("guide").close(); }; // click outside closes
 $("new").onclick = () => !busy && setMode(mode);
 document.querySelectorAll(".mode button").forEach((b) => (b.onclick = () => setMode(b.dataset.mode)));
 
@@ -476,5 +508,6 @@ document.querySelectorAll(".mode button").forEach((b) => (b.onclick = () => setM
   resetViewer();
   resize(); setView("iso");
   scenarioButtons();
+  $("guide-body").innerHTML = guideHtml(info.guide);
   window.dvp = { send: typeAndSend, setView, view }; // for the demo recorder
 })();

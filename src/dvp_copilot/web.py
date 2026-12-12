@@ -22,10 +22,13 @@ from starlette.staticfiles import StaticFiles
 
 from .backends import AssistantTurn, ToolCall
 from .backends.scripted import ScriptedBackend
-from .dvp import get_clause
-from .frame import ROOT
+from .dvp import clauses, get_clause, materials
+from .frame import ROOT, load_model
+from .inputs import RequiredInput
 from .plot import field_data, model_data
 from .run_clause import RUNS
+from .schemas import Acceptance, InertiaLoad
+from .scope import UNSUPPORTED
 from .ui import Conversation
 
 WEB = ROOT / "app" / "web"
@@ -42,6 +45,7 @@ TOP_38 = {"top": {"od": 38.0, "t": 3.2}}
 DEMOS: dict[str, dict] = {
     "passes": {
         "label": "Passes",
+        "about": "A clause found from a plain-English request, solved, and passed against its stress limit.",
         "messages": ["Will the frame survive hard cornering?"],
         "turns": [
             _t(("search_dvp", {"query": "frame survive hard cornering"})),
@@ -55,6 +59,7 @@ DEMOS: dict[str, dict] = {
     },
     "needs_input": {
         "label": "Needs an input",
+        "about": "The clause needs a value the request does not give, so the agent asks instead of guessing.",
         "messages": [
             "Check the rear subframe for the pillion and luggage overload case",
             "The rated luggage mass is 5 kg",
@@ -76,6 +81,7 @@ DEMOS: dict[str, dict] = {
     },
     "fails": {
         "label": "Fails",
+        "about": "A stiffness check that the baseline frame fails, with the numbers that show why.",
         "messages": ["Check the steering head lateral stiffness"],
         "turns": [
             _t(("search_dvp", {"query": "steering head lateral stiffness"})),
@@ -88,6 +94,7 @@ DEMOS: dict[str, dict] = {
     },
     "fix_it": {
         "label": "Fix it",
+        "about": "The same check with a thicker top tube the engineer asked for: screened, solved, passed.",
         "messages": [
             "Run the steering head lateral stiffness check again with the top tube at 38 mm OD x 3.2 mm wall"
         ],
@@ -103,6 +110,7 @@ DEMOS: dict[str, dict] = {
     },
     "out_of_scope": {
         "label": "Out of scope",
+        "about": "A fatigue question: refused in code, because a static check cannot answer it.",
         "messages": ["Can you tell me the fatigue life of this model?"],
         "turns": [],
     },
@@ -209,6 +217,34 @@ def summary(conv: Conversation, res) -> dict:
     return out
 
 
+def guide() -> dict:
+    """What the app can check and what it cannot, for the page's guide. Read from the clause and model data."""
+    model = load_model()
+    mats = materials()
+    steel = mats[model.card["default_material"]]
+
+    def criterion(a: Acceptance) -> str:
+        if a.metric == "max_von_mises":
+            return f"max von Mises <= yield / {a.safety_factor:g} ({steel.yield_strength / a.safety_factor:.1f} MPa)"
+        if a.metric == "max_displacement":
+            return f"max displacement <= {a.limit:g} {a.unit}"
+        return f"{a.set} {a.direction} displacement <= {a.limit:g} {a.unit}"
+
+    return {
+        "clauses": [
+            {"id": c.id, "title": c.title, "component": c.component, "intent": " ".join(c.intent.split()),
+             "acceptance": [criterion(a) for a in c.acceptance],
+             "inputs": [f"{n.name.replace('_', ' ').capitalize()}, {n.low:g} to {n.high:g} {n.unit}" for n in
+                        (RequiredInput.from_load(ld) for ld in c.loads if isinstance(ld, InertiaLoad) and ld.mass is None)]}
+            for c in clauses().values()
+        ],
+        "model": {"nodes": len(model.nodes), "elements": len(model.elements),
+                  "groups": {g: f"{v.od:g} x {v.t:g} mm" for g, v in model.gauges.items()}},
+        "materials": {name: f"yield {m.yield_strength:g} MPa" for name, m in mats.items()},
+        "unsupported": list(UNSUPPORTED),
+    }  # fmt: skip
+
+
 class _Paced:
     """Replay backend: a scripted model turn after a short 'thinking' pause."""
 
@@ -294,7 +330,8 @@ def create_app(out_dir: Path = OUT) -> Starlette:
         live = request.query_params.get("check") == "1"
         return JSONResponse({
             "model": DEFAULT_MODEL, "problem": problem(DEFAULT_MODEL) if live else None,
-            "demos": {k: {"label": d["label"], "messages": d["messages"]} for k, d in DEMOS.items()},
+            "demos": {k: {"label": d["label"], "about": d["about"], "messages": d["messages"]} for k, d in DEMOS.items()},
+            "guide": guide(),
             "frame": model_data(),
         })  # fmt: skip
 
