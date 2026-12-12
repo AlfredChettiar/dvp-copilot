@@ -3,6 +3,13 @@
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- **M6 demo web app** (`python -m dvp_copilot.web`): a 3D results viewer (banded von Mises and displacement
+  contours, deformed shape and animation, hotspots, threshold, probe, loads and supports) next to a chat that shows
+  each agent step live and ends with a results summary built from the tool results. Replay mode for recordings.
+
 ## [1.0.0] - 2026-12-13
 
 ### Added

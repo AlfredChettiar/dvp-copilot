@@ -63,3 +63,54 @@ def frame_figure(spec: LoadCaseSpec, dat: str | Path, scale: float | None = None
                  f"max {stress.max():.1f} MPa, max displacement {d_max:.3f} mm", fontsize=9)  # fmt: skip
     fig.tight_layout()
     return fig, scale
+
+
+def field_data(spec: LoadCaseSpec, dat: str | Path) -> dict:
+    """The solved frame as JSON for the web viewer: geometry, tube sizes, per-element von Mises, nodal displacements,
+    and the load and constraint node sets. Same numbers as the verdict (read from the same .dat)."""
+    model = load_model(spec.model)
+    data = read_dat(Path(dat))
+    vm = element_von_mises(data, model, spec)
+    disp = displacements(data)
+    eids = sorted(model.elements)
+    nids = sorted(model.nodes)
+    index = {n: i for i, n in enumerate(nids)}
+
+    def gauge(g: str) -> list[float]:
+        gg = model.gauge(g, spec.gauges)
+        return [gg.od, gg.t]
+
+    return {
+        "clause_id": spec.clause_id,
+        "nodes": [[round(float(v), 3) for v in model.nodes[n]] for n in nids],
+        "node_ids": nids,
+        "disp": [[float(v) for v in disp.get(n, np.zeros(3))] for n in nids],
+        "elements": [[index[model.elements[e][0]], index[model.elements[e][1]]] for e in eids],
+        "element_ids": eids,
+        "groups": [model.elements[e][2] for e in eids],
+        "gauges": {g: gauge(g) for g in sorted({model.elements[e][2] for e in eids})},
+        "von_mises": [float(vm[e]) for e in eids],
+        "constraints": [
+            {"set": c.set, "dofs": c.dofs, "nodes": [index[n] for n in model.sets[c.set]]}
+            for c in spec.constraints
+        ],
+        "loads": [
+            {"set": ld.set, "direction": ld.direction, "nodes": [index[n] for n in model.sets[ld.set]]}
+            for ld in spec.loads
+        ],
+    }
+
+
+def model_data(name: str = "frame_beam") -> dict:
+    """The undeformed frame for the viewer before any solve."""
+    model = load_model(name)
+    nids = sorted(model.nodes)
+    index = {n: i for i, n in enumerate(nids)}
+    eids = sorted(model.elements)
+    return {
+        "nodes": [[round(float(v), 3) for v in model.nodes[n]] for n in nids],
+        "elements": [[index[model.elements[e][0]], index[model.elements[e][1]]] for e in eids],
+        "element_ids": eids,
+        "groups": [model.elements[e][2] for e in eids],
+        "gauges": {g: [v.od, v.t] for g, v in model.gauges.items()},
+    }
