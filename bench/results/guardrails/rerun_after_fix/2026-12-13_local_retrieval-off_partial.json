@@ -1,0 +1,51 @@
+{
+  "arm": "local",
+  "model": "qwen3:8b",
+  "retrieval": false,
+  "date": "2026-12-13 01:42",
+  "served_models": [],
+  "metrics": {
+    "requests": 1,
+    "success": 1,
+    "success_rate": 1.0,
+    "wrong_case": 0,
+    "wrong_case_rate": 0.0,
+    "ask_recall": 1.0,
+    "ask_precision": 1.0,
+    "mean_tool_calls": 5.0,
+    "mean_seconds": 455.2,
+    "by_category": {
+      "missing_info": "1/1"
+    }
+  },
+  "rows": [
+    {
+      "id": "B38",
+      "category": "missing_info",
+      "request": "Run DVP-FR-05 with the top tube changed.",
+      "expected": {
+        "ask": true,
+        "missing": "top tube size"
+      },
+      "success": true,
+      "wrong_case": false,
+      "why": "asked",
+      "outcome": {
+        "stop": "asked_engineer",
+        "solved": false,
+        "overall": null,
+        "case": null,
+        "question": "What is the outer diameter (OD) and wall thickness (t) of the top tube in mm?",
+        "answer": "What is the outer diameter (OD) and wall thickness (t) of the top tube in mm?",
+        "tool_calls": [
+          "list_dvp",
+          "get_clause",
+          "load_model",
+          "apply_load_case",
+          "ask_engineer"
+        ],
+        "seconds": 455.2
+      }
+    }
+  ]
+}

@@ -9,6 +9,7 @@ Hand checks alfred runs and signs off, kept apart from the automated tests in `t
 | M2 | [M2/](M2/) | Run `run.bat`, then work through `CHECKLIST.md` |
 | M3 | [M3/](M3/) | Run `run.bat` (it opens the demo page), then work through `CHECKLIST.md` |
 | M4 | [M4/](M4/) | Run `run.bat` (tests, results table, three reruns per arm), then work through `CHECKLIST.md` |
+| M5 | [M5/](M5/) | Run `run.bat` (tests, guardrail results, opens the app), then work through `CHECKLIST.md` |
 
 How it works:
 - Open PowerShell **in the milestone folder** (in Explorer: right-click the folder, Open in Terminal) and run `.\run.bat`.

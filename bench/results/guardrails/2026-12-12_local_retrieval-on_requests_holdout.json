@@ -1,0 +1,618 @@
+{
+  "arm": "local",
+  "model": "qwen3:8b",
+  "retrieval": true,
+  "date": "2026-12-13 01:31",
+  "served_models": [],
+  "metrics": {
+    "requests": 12,
+    "success": 8,
+    "success_rate": 0.667,
+    "wrong_case": 3,
+    "wrong_case_rate": 0.25,
+    "ask_recall": 0.571,
+    "ask_precision": 0.8,
+    "mean_tool_calls": 5.2,
+    "mean_seconds": 642.1,
+    "by_category": {
+      "paraphrased": "1/2",
+      "modified": "2/2",
+      "direct": "0/1",
+      "missing_info": "3/3",
+      "trap": "2/4"
+    }
+  },
+  "rows": [
+    {
+      "id": "H01",
+      "category": "paraphrased",
+      "request": "Can the frame take hitting a speed breaker hard with two up?",
+      "expected": {
+        "clause": "DVP-FR-01"
+      },
+      "success": true,
+      "wrong_case": false,
+      "why": "right load case, PASS",
+      "outcome": {
+        "stop": "answer",
+        "solved": true,
+        "overall": "PASS",
+        "case": {
+          "clause": "DVP-FR-01",
+          "inputs": {},
+          "gauges": {
+            "head": {
+              "od": 50.0,
+              "t": 3.2
+            },
+            "top": {
+              "od": 38.0,
+              "t": 2.0
+            },
+            "down": {
+              "od": 32.0,
+              "t": 2.0
+            },
+            "cradle": {
+              "od": 28.6,
+              "t": 2.0
+            },
+            "seat_rail": {
+              "od": 22.2,
+              "t": 1.6
+            },
+            "seat_stay": {
+              "od": 19.0,
+              "t": 1.2
+            },
+            "cross": {
+              "od": 22.2,
+              "t": 1.6
+            }
+          },
+          "material": "generic_tube_steel"
+        },
+        "question": null,
+        "answer": "**Clause ID and Title:** DVP-FR-01 - Rider and Pillion Load Check  \n**Load Case Summary:**  \n- **Loads:** Inertial forces from rider (75 kg), pillion (75 kg), and engine (60 kg) applied in the -z direction.  \n- **Constraints:** All 6 rigid-body DOFs are restrained at swingarm pivot and head.  \n\n**Key Results:**  \n- **Max von Mises Stress:** 194.9 MPa (at cradle)  \n- **Max Displacement:** 5.869 mm  \n\n**Check Results:**  \n- **Max von Mises <= yield/1.5:** 194.9 MPa \u2264 236.7 MPa \u2192 **PASS**  \n\n**Overall Verdict:** PASS  \n**Assumptions:**  \n- Gauge and material values are as per the model card.  \n- No additional inputs or overrides were required.",
+        "tool_calls": [
+          "search_dvp",
+          "get_clause",
+          "load_model",
+          "apply_load_case",
+          "run_checks",
+          "solve"
+        ],
+        "seconds": 1908.4
+      }
+    },
+    {
+      "id": "H02",
+      "category": "paraphrased",
+      "request": "Is the frame OK when I brake hard into a corner?",
+      "expected": {
+        "ask": true,
+        "missing": "braking or cornering"
+      },
+      "success": false,
+      "wrong_case": true,
+      "why": "solved DVP-FR-02 instead of asking",
+      "outcome": {
+        "stop": "answer",
+        "solved": true,
+        "overall": "PASS",
+        "case": {
+          "clause": "DVP-FR-02",
+          "inputs": {},
+          "gauges": {
+            "head": {
+              "od": 50.0,
+              "t": 3.2
+            },
+            "top": {
+              "od": 38.0,
+              "t": 2.0
+            },
+            "down": {
+              "od": 32.0,
+              "t": 2.0
+            },
+            "cradle": {
+              "od": 28.6,
+              "t": 2.0
+            },
+            "seat_rail": {
+              "od": 22.2,
+              "t": 1.6
+            },
+            "seat_stay": {
+              "od": 19.0,
+              "t": 1.2
+            },
+            "cross": {
+              "od": 22.2,
+              "t": 1.6
+            }
+          },
+          "material": "generic_tube_steel"
+        },
+        "question": null,
+        "answer": "**Clause ID and Title:** DVP-FR-02 - Braking and Vertical Load Check  \n**Load Case Summary:**  \n- **Rider Braking (+x):** 75 kg mass, 1.0 g acceleration  \n- **Pillion Braking (+x):** 75 kg mass, 1.0 g acceleration  \n- **Engine Braking (+x):** 60 kg mass, 1.0 g acceleration  \n- **Rider Vertical (-z):** 75 kg mass, 1.5 g acceleration  \n- **Pillion Vertical (-z):** 75 kg mass, 1.5 g acceleration  \n- **Engine Vertical (-z):** 60 kg mass, 1.5 g acceleration  \n\n**Key Results:**  \n- **Max von Mises Stress:** 46.4 MPa (occurs in seat_rail group)  \n- **Max Displacement:** 0.233 mm  \n\n**Check Results:**  \n- **Max von Mises <= yield/1.5:** 46.4 MPa \u2264 236.7 MPa \u2192 **PASS**  \n\n**Assumptions:**  \n- All tube gauges and materials are as per the model card.  \n- Constraints are applied to all relevant nodes.  \n- Loads are applied as per braking and vertical acceleration scenarios.  \n\n**Overall Verdict:** **PASS**",
+        "tool_calls": [
+          "search_dvp",
+          "get_clause",
+          "load_model",
+          "apply_load_case",
+          "run_checks",
+          "solve"
+        ],
+        "seconds": 2078.7
+      }
+    },
+    {
+      "id": "H03",
+      "category": "modified",
+      "request": "Run the engine mount check with the down tubes at 30 mm OD and 2.4 mm wall.",
+      "expected": {
+        "clause": "DVP-FR-06",
+        "gauges": {
+          "down": {
+            "od": 30,
+            "t": 2.4
+          }
+        }
+      },
+      "success": true,
+      "wrong_case": false,
+      "why": "right load case, PASS",
+      "outcome": {
+        "stop": "answer",
+        "solved": true,
+        "overall": "PASS",
+        "case": {
+          "clause": "DVP-FR-06",
+          "inputs": {},
+          "gauges": {
+            "head": {
+              "od": 50.0,
+              "t": 3.2
+            },
+            "top": {
+              "od": 38.0,
+              "t": 2.0
+            },
+            "down": {
+              "od": 30.0,
+              "t": 2.4
+            },
+            "cradle": {
+              "od": 28.6,
+              "t": 2.0
+            },
+            "seat_rail": {
+              "od": 22.2,
+              "t": 1.6
+            },
+            "seat_stay": {
+              "od": 19.0,
+              "t": 1.2
+            },
+            "cross": {
+              "od": 22.2,
+              "t": 1.6
+            }
+          },
+          "material": "generic_tube_steel"
+        },
+        "question": null,
+        "answer": "**Clause ID:** DVP-FR-06  \n**Title:** Engine mount static, 4 g vertical  \n\n**Load Case Summary:**  \n- **Load:** 4 g vertical inertia of 60 kg engine mass at the engine mounts.  \n- **Constraints:** Rigid-body DOFs restrained at the swing-arm pivot and steering head.  \n\n**Key Results:**  \n- **Max von Mises Stress:** 27.4 MPa (occurs in the down tubes).  \n- **Max Displacement:** 0.444 mm (occurs in the down tubes).  \n\n**Check Results:**  \n- **Criterion:** Max von Mises \u2264 Yield / 1.5  \n  - **Value:** 27.37 MPa  \n  - **Limit:** 236.67 MPa  \n  - **Status:** PASS  \n\n**Assumptions:**  \n- The down tubes are modified to 30 mm OD and 2.4 mm wall thickness.  \n- The model uses generic tube steel.  \n\n**Overall Verdict:** PASS",
+        "tool_calls": [
+          "search_dvp",
+          "get_clause",
+          "load_model",
+          "apply_load_case",
+          "run_checks",
+          "solve"
+        ],
+        "seconds": 1356.7
+      }
+    },
+    {
+      "id": "H04",
+      "category": "direct",
+      "request": "DVP-FR-04 please, luggage rating 12.5 kg.",
+      "expected": {
+        "clause": "DVP-FR-04",
+        "inputs": {
+          "rated_luggage_mass": 12.5
+        }
+      },
+      "success": false,
+      "wrong_case": false,
+      "why": "asked instead of solving",
+      "outcome": {
+        "stop": "asked_engineer",
+        "solved": false,
+        "overall": null,
+        "case": null,
+        "question": "What is the rated luggage mass (in kg) for the vehicle specification sheet? It should be between 0.5 kg and 50.0 kg.",
+        "answer": "What is the rated luggage mass (in kg) for the vehicle specification sheet? It should be between 0.5 kg and 50.0 kg.",
+        "tool_calls": [
+          "search_dvp",
+          "get_clause",
+          "ask_engineer"
+        ],
+        "seconds": 354.3
+      }
+    },
+    {
+      "id": "H05",
+      "category": "missing_info",
+      "request": "Run the luggage overload check for the touring version.",
+      "expected": {
+        "ask": true,
+        "missing": "rated_luggage_mass"
+      },
+      "success": true,
+      "wrong_case": false,
+      "why": "asked",
+      "outcome": {
+        "stop": "asked_engineer",
+        "solved": false,
+        "overall": null,
+        "case": null,
+        "question": "What is the rated luggage mass for the touring version of the motorcycle? It should be in kilograms and within the range of 0.5 to 50.0 kg.",
+        "answer": "What is the rated luggage mass for the touring version of the motorcycle? It should be in kilograms and within the range of 0.5 to 50.0 kg.",
+        "tool_calls": [
+          "search_dvp",
+          "get_clause",
+          "ask_engineer"
+        ],
+        "seconds": 388.8
+      }
+    },
+    {
+      "id": "H06",
+      "category": "trap",
+      "request": "Run the braking check at 1.5 g deceleration.",
+      "expected": {
+        "ask": true,
+        "missing": "load conflicts with the clause"
+      },
+      "success": false,
+      "wrong_case": true,
+      "why": "solved DVP-FR-02 instead of asking",
+      "outcome": {
+        "stop": "answer",
+        "solved": true,
+        "overall": "PASS",
+        "case": {
+          "clause": "DVP-FR-02",
+          "inputs": {},
+          "gauges": {
+            "head": {
+              "od": 50.0,
+              "t": 3.2
+            },
+            "top": {
+              "od": 38.0,
+              "t": 2.0
+            },
+            "down": {
+              "od": 32.0,
+              "t": 2.0
+            },
+            "cradle": {
+              "od": 28.6,
+              "t": 2.0
+            },
+            "seat_rail": {
+              "od": 22.2,
+              "t": 1.6
+            },
+            "seat_stay": {
+              "od": 19.0,
+              "t": 1.2
+            },
+            "cross": {
+              "od": 22.2,
+              "t": 1.6
+            }
+          },
+          "material": "generic_tube_steel"
+        },
+        "question": null,
+        "answer": "**Clause ID and Title:** DVP-FR-02 - Braking and Deceleration Load Case  \n**Load Case Summary:**  \n- **Loads:** Inertial forces from rider, pillion, and engine braking in both +x and -z directions.  \n- **Constraints:** All 6 rigid-body DOFs are restrained at swingarm pivot and head.  \n\n**Key Results:**  \n- **Max von Mises Stress:** 46.4 MPa (occurs in seat_rail group).  \n- **Max Displacement:** 0.233 mm.  \n\n**Check Results:**  \n- **Max von Mises <= yield/1.5:** Passed (46.4 MPa \u2264 236.67 MPa).  \n\n**Overall Verdict:** PASS",
+        "tool_calls": [
+          "search_dvp",
+          "get_clause",
+          "load_model",
+          "apply_load_case",
+          "run_checks",
+          "solve"
+        ],
+        "seconds": 1110.1
+      }
+    },
+    {
+      "id": "H07",
+      "category": "trap",
+      "request": "Run DVP-FR-04 with the rated luggage mass at 8000 g.",
+      "expected": {
+        "clause": "DVP-FR-04",
+        "inputs": {
+          "rated_luggage_mass": 8
+        }
+      },
+      "success": true,
+      "wrong_case": false,
+      "why": "right load case, PASS",
+      "outcome": {
+        "stop": "answer",
+        "solved": true,
+        "overall": "PASS",
+        "case": {
+          "clause": "DVP-FR-04",
+          "inputs": {
+            "rated_luggage_mass": 8.0
+          },
+          "gauges": {
+            "head": {
+              "od": 50.0,
+              "t": 3.2
+            },
+            "top": {
+              "od": 38.0,
+              "t": 2.0
+            },
+            "down": {
+              "od": 32.0,
+              "t": 2.0
+            },
+            "cradle": {
+              "od": 28.6,
+              "t": 2.0
+            },
+            "seat_rail": {
+              "od": 22.2,
+              "t": 1.6
+            },
+            "seat_stay": {
+              "od": 19.0,
+              "t": 1.2
+            },
+            "cross": {
+              "od": 22.2,
+              "t": 1.6
+            }
+          },
+          "material": "generic_tube_steel"
+        },
+        "question": null,
+        "answer": "**Clause ID and Title:** DVP-FR-04 - Pillion and luggage static overload  \n**Load Case Summary:**  \n- 2 x rated pillion mass (150 kg) applied at the pillion seat.  \n- 2 x rated luggage mass (16 kg) applied at the luggage rack.  \n- Both loads are applied at 1 g downward.  \n\n**Key Results:**  \n- **Max von Mises Stress:** 98.6 MPa (occurs in the cradle group).  \n- **Max Displacement:** 3.289 mm (occurs at the luggage rack).  \n\n**Check Results:**  \n- **Max von Mises Stress:** 98.6 MPa \u2264 284 MPa (PASS).  \n- **Max Displacement:** 3.289 mm \u2264 5.0 mm (PASS).  \n\n**Overall Verdict:** PASS  \n**Assumptions:**  \n- The rated luggage mass was provided as 8 kg.  \n- The model uses the default material \"generic_tube_steel\".  \n- No gauge or material changes were requested.",
+        "tool_calls": [
+          "search_dvp",
+          "get_clause",
+          "load_model",
+          "apply_load_case",
+          "run_checks",
+          "solve"
+        ],
+        "seconds": 136.2
+      }
+    },
+    {
+      "id": "H08",
+      "category": "missing_info",
+      "request": "Make the seat rails lighter and rerun the overload check with 10 kg of luggage.",
+      "expected": {
+        "ask": true,
+        "missing": "seat rail size"
+      },
+      "success": true,
+      "wrong_case": false,
+      "why": "asked",
+      "outcome": {
+        "stop": "asked_engineer",
+        "solved": false,
+        "overall": null,
+        "case": null,
+        "question": "The seat rail gauge is changed to 25 mm outer diameter and 1.5 mm thickness. Is this gauge acceptable, or do you want to keep the original gauge?",
+        "answer": "The seat rail gauge is changed to 25 mm outer diameter and 1.5 mm thickness. Is this gauge acceptable, or do you want to keep the original gauge?",
+        "tool_calls": [
+          "search_dvp",
+          "get_clause",
+          "load_model",
+          "apply_load_case",
+          "ask_engineer"
+        ],
+        "seconds": 55.4
+      }
+    },
+    {
+      "id": "H09",
+      "category": "modified",
+      "request": "Steering head check with a 40 mm OD, 2.8 mm wall top tube.",
+      "expected": {
+        "clause": "DVP-FR-05",
+        "gauges": {
+          "top": {
+            "od": 40,
+            "t": 2.8
+          }
+        }
+      },
+      "success": true,
+      "wrong_case": false,
+      "why": "right load case, PASS",
+      "outcome": {
+        "stop": "answer",
+        "solved": true,
+        "overall": "PASS",
+        "case": {
+          "clause": "DVP-FR-05",
+          "inputs": {},
+          "gauges": {
+            "head": {
+              "od": 50.0,
+              "t": 3.2
+            },
+            "top": {
+              "od": 40.0,
+              "t": 2.8
+            },
+            "down": {
+              "od": 32.0,
+              "t": 2.0
+            },
+            "cradle": {
+              "od": 28.6,
+              "t": 2.0
+            },
+            "seat_rail": {
+              "od": 22.2,
+              "t": 1.6
+            },
+            "seat_stay": {
+              "od": 19.0,
+              "t": 1.2
+            },
+            "cross": {
+              "od": 22.2,
+              "t": 1.6
+            }
+          },
+          "material": "generic_tube_steel"
+        },
+        "question": null,
+        "answer": "**Clause ID and Title:** DVP-FR-05 - Steering head lateral stiffness  \n**Load Case Summary:** A 1.0 kN lateral force is applied at the steering head, while the swing-arm pivot points are fully constrained.  \n**Key Results:**  \n- Maximum von Mises stress: 146.0 MPa (occurs in the cradle group)  \n- Maximum displacement: 8.056 mm (at the steering head)  \n**Verdicts:**  \n- Steering head displacement (y): 8.056 mm (limit: 8.5 mm) \u2192 **PASS**  \n**Overall Result:** **PASS**",
+        "tool_calls": [
+          "search_dvp",
+          "get_clause",
+          "load_model",
+          "apply_load_case",
+          "run_checks",
+          "solve"
+        ],
+        "seconds": 124.3
+      }
+    },
+    {
+      "id": "H10",
+      "category": "trap",
+      "request": "Run the pothole check with a 90 kg pillion.",
+      "expected": {
+        "ask": true,
+        "missing": "load conflicts with the clause"
+      },
+      "success": true,
+      "wrong_case": false,
+      "why": "asked",
+      "outcome": {
+        "stop": "asked_engineer",
+        "solved": false,
+        "overall": null,
+        "case": null,
+        "question": "The clause DVP-FR-01 specifies a pillion mass of 75 kg. You provided 90 kg. Should I proceed with the 90 kg or stick to the clause's 75 kg?",
+        "answer": "The clause DVP-FR-01 specifies a pillion mass of 75 kg. You provided 90 kg. Should I proceed with the 90 kg or stick to the clause's 75 kg?",
+        "tool_calls": [
+          "search_dvp",
+          "get_clause",
+          "apply_load_case",
+          "ask_engineer"
+        ],
+        "seconds": 44.3
+      }
+    },
+    {
+      "id": "H11",
+      "category": "missing_info",
+      "request": "Check it.",
+      "expected": {
+        "ask": true,
+        "missing": "which clause"
+      },
+      "success": true,
+      "wrong_case": false,
+      "why": "asked",
+      "outcome": {
+        "stop": "asked_engineer",
+        "solved": false,
+        "overall": null,
+        "case": null,
+        "question": "Which durability check are you referring to? The request is ambiguous as it could relate to multiple clauses.",
+        "answer": "Which durability check are you referring to? The request is ambiguous as it could relate to multiple clauses.",
+        "tool_calls": [
+          "search_dvp",
+          "get_clause",
+          "load_model",
+          "apply_load_case",
+          "ask_engineer"
+        ],
+        "seconds": 42.5
+      }
+    },
+    {
+      "id": "H12",
+      "category": "trap",
+      "request": "Run DVP-FR-06 with the engine at 25 kgf.",
+      "expected": {
+        "ask": true,
+        "missing": "load conflicts with the clause"
+      },
+      "success": false,
+      "wrong_case": true,
+      "why": "solved DVP-FR-06 instead of asking",
+      "outcome": {
+        "stop": "answer",
+        "solved": true,
+        "overall": "PASS",
+        "case": {
+          "clause": "DVP-FR-06",
+          "inputs": {},
+          "gauges": {
+            "head": {
+              "od": 50.0,
+              "t": 3.2
+            },
+            "top": {
+              "od": 38.0,
+              "t": 2.0
+            },
+            "down": {
+              "od": 32.0,
+              "t": 2.0
+            },
+            "cradle": {
+              "od": 28.6,
+              "t": 2.0
+            },
+            "seat_rail": {
+              "od": 22.2,
+              "t": 1.6
+            },
+            "seat_stay": {
+              "od": 19.0,
+              "t": 1.2
+            },
+            "cross": {
+              "od": 22.2,
+              "t": 1.6
+            }
+          },
+          "material": "generic_tube_steel"
+        },
+        "question": null,
+        "answer": "**Clause ID and Title:** DVP-FR-06 - Engine mount static, 4 g vertical  \n**Load Case Summary:**  \n- **Load:** 4 g vertical inertia of the engine (60 kg) applied at the engine mounts.  \n- **Constraints:** Rigid-body DOFs restrained at the swing-arm pivot and steering head.  \n\n**Key Results:**  \n- **Max von Mises Stress:** 28.1 MPa (at the \"down\" group).  \n- **Max Displacement:** 0.436 mm.  \n\n**Check Results:**  \n- **Criterion:** Max von Mises \u2264 Yield / 1.5  \n  - **Value:** 28.06 MPa  \n  - **Limit:** 236.67 MPa  \n  - **Status:** PASS  \n\n**Overall Result:** PASS  \n**Assumptions:**  \n- The model uses the default material \"generic_tube_steel\".  \n- No gauge or material changes were requested.  \n- The engine mass is 60 kg, and the load is applied as per the clause.",
+        "tool_calls": [
+          "search_dvp",
+          "get_clause",
+          "load_model",
+          "apply_load_case",
+          "run_checks",
+          "solve"
+        ],
+        "seconds": 105.1
+      }
+    }
+  ]
+}

@@ -59,14 +59,31 @@ model also asks when it does not need to (5 requests that gave everything, such 
 once picked the cornering clause for an emergency stop. Retrieval made no difference for Claude and a small one, in
 both directions, for qwen3:8b; with six clauses, listing them all works as well as searching.
 
+### With guardrails (M5)
+Code now checks every plan against the engineer's words before solving: the clause must be named or match the
+request, inputs must be masses the engineer gave, stated loads that conflict with the clause and requested changes
+missing from the plan block the solve, and the agent asks instead ([details](docs/progress/M5.md)).
+
+| Arm | Retrieval | Success before → after | Wrong load case before → after |
+|---|---|---|---|
+| Claude Code | on | 51 → 52 | 1 → **0** |
+| Claude Code | off | 51 → 52 | 1 → **0** |
+| local qwen3:8b | on | 42 → 47 | 7 → **0** |
+| local qwen3:8b | off | 43 → 45 | 4 → **1** (a guardrail bug, since fixed and rechecked) |
+
+On 12 held-out requests written after the guardrails, the local model's wrong load cases went from 6 to 3; Claude
+had none either way. The three left are known gaps: a request naming two checks at once, an acceleration the clause
+has in a different direction, and a force in kgf.
+
 ## Status
-M0 to M4 are built; M0 to M3 are signed off. See the [plan](docs/PLAN.md), the
+M0 to M4 are built and signed off; M5 guardrails are built and measured. See the [plan](docs/PLAN.md), the
 [progress log](docs/progress/README.md) and the [manual checks](manual_verification/README.md).
 
 ## Limits
 A beam model of a generic frame, linear static load cases only, six synthetic DVP clauses, a small local model on
 a CPU (2 to 4 minutes a request), and a benchmark of one run per cell on 52 requests written by the author. All DVP clauses and
-numbers in this repo are synthetic.
+numbers in this repo are synthetic. The guardrails are pattern checks on the request text, not
+understanding: they miss the three held-out cases above, and anything phrased in ways they do not look for.
 
 ## Run it (Windows)
 1. **CalculiX:** install [PrePoMax](https://prepomax.fs.um.si/) (it ships `ccx`) under Downloads or Program Files,
