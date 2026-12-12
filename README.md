@@ -111,8 +111,10 @@ agent loop only, and the small model can still quote numbers no tool gave it.
    python -m venv .venv
    .venv\Scripts\pip install -e .[dev]
    ```
-4. **The demo page:** `.venv\Scripts\streamlit run app\streamlit_app.py`, then open http://localhost:8501 and try
-   the example buttons in the sidebar.
+4. **The demo app:** `.venv\Scripts\python -m dvp_copilot.web` opens http://localhost:8600: a 3D results viewer
+   (contours, deformed shape, hotspots, probe) next to the agent's live steps and a results summary. Replay mode
+   plays the example requests with real tools and solves and needs no Ollama; Live mode runs qwen3:8b. The older
+   test page is still there: `.venv\Scripts\streamlit run app\streamlit_app.py` (http://localhost:8501).
 
 From the command line:
 ```powershell

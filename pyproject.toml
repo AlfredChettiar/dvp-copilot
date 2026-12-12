@@ -20,6 +20,8 @@ dependencies = [
   "streamlit",
   "matplotlib",
   "scikit-learn",
+  "starlette",  # demo web app (also installed by mcp)
+  "uvicorn",
 ]
 
 [project.scripts]
