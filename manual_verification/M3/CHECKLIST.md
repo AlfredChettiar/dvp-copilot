@@ -44,8 +44,7 @@ Each request takes about 0.5 to 3 minutes on this PC, and longer as one conversa
 
 ## README and recording
 - [x] The README reads well, and its run steps match what you did.
-- [ ] Record a 60 to 90 second screen recording of scenarios 2 and 3 (Win+Alt+R with the Xbox Game Bar, or the
-      Snipping Tool), speeding up the waits. Save it as `docs/img/demo.mp4` (or a GIF) and tell me; I will link it
-      from the README before the `v0.1.0` tag.
+- [ ] Watch the demo recording `docs/img/demo.gif` (68 s; also at the top of the README on GitHub). It shows the
+      luggage input, FR-05 fail then fix, and the fatigue refusal; the model waits are time-lapsed and labelled.
 
 Signed off by alfred on: ____________

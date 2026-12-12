@@ -5,9 +5,10 @@ load case through typed, tested tools, checks the model, solves it in CalculiX a
 clause. It asks the engineer when information is missing. **The LLM plans; it never writes the solver deck.**
 It runs on a local model through Ollama, with no API key.
 
-![DVP Copilot: the steering head check fails, a thicker top tube passes](docs/img/app.png)
+![DVP Copilot demo: asks for a missing input, rejects a bad answer, fails a stiffness check, passes with a thicker tube, refuses a fatigue question](docs/img/demo.gif)
 
-*Demo recording: to come (M3).*
+*68 s, recorded from the running app; the waits for the local model (2 to 4 minutes a request on a laptop CPU) are
+time-lapsed and labelled. A still: [docs/img/app.png](docs/img/app.png).*
 
 ## Why
 Setting up durability load cases from a DVP sheet is slow and error-prone: the right clause, loads, constraints,
