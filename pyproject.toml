@@ -16,7 +16,7 @@ dependencies = [
   "pyyaml",
   "rank_bm25",
   "ollama",
-  "mcp",
+  "mcp>=2",
   "streamlit",
   "matplotlib",
 ]

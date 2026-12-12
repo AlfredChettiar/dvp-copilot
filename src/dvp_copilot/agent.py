@@ -15,7 +15,9 @@ from .scope import refusal, unsupported
 from .tools import Session
 
 MAX_TOOL_CALLS = 12
-EMPTY_NUDGE = "Your reply was empty. Handle my last request now: call the tools it needs, following the rules."
+EMPTY_NUDGE = (
+    "Your reply was empty. Handle my last request now: call the tools it needs, following the rules."
+)
 
 SYSTEM_PROMPT = """You are DVP Copilot, an assistant to a CAE durability engineer. You set up and run durability \
 checks on a motorcycle frame beam model by calling tools. Rules:

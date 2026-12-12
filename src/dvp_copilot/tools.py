@@ -69,6 +69,7 @@ class Session:
     out_dir: Path = RUNS / "agent"
     spec: LoadCaseSpec | None = None
     result: dict[str, Any] | None = None
+    solved_spec: LoadCaseSpec | None = None  # the spec behind result (the agent may stage again afterwards)
     question: str | None = None
     pending: list[RequiredInput] = field(default_factory=list)  # inputs the engineer still has to give
     log: list[dict] = field(default_factory=list)
@@ -89,9 +90,14 @@ class Session:
 
     def get_clause(self, a: GetClauseArgs) -> dict:
         c = get_clause(a.clause_id)
-        needs = [RequiredInput.from_load(ld) for ld in c.loads if isinstance(ld, InertiaLoad) and ld.mass is None]
+        needs = [
+            RequiredInput.from_load(ld) for ld in c.loads if isinstance(ld, InertiaLoad) and ld.mass is None
+        ]
         self.pending = needs
-        return {**c.model_dump(exclude={"synthetic"}), "engineer_inputs_required": [n.as_dict() for n in needs]}
+        return {
+            **c.model_dump(exclude={"synthetic"}),
+            "engineer_inputs_required": [n.as_dict() for n in needs],
+        }
 
     def load_model(self, a: LoadModelArgs) -> dict:
         m = load_model(a.name)
@@ -135,6 +141,7 @@ class Session:
     def solve(self, a: NoArgs) -> dict:
         spec = self._staged()
         results, run, verdicts = run_spec(spec, self.out_dir)
+        self.solved_spec = spec
         out: dict[str, Any] = {"checks": [c.model_dump() for c in results]}
         if run is None:
             out["status"] = "not_solved: a pre-solve check failed"

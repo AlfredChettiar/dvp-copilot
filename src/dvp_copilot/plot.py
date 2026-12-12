@@ -48,7 +48,14 @@ def frame_figure(spec: LoadCaseSpec, dat: str | Path, scale: float | None = None
 
     pts = np.vstack([xyz, np.array(list(deformed.values()))])
     lo, hi = pts.min(axis=0), pts.max(axis=0)
-    ax.set(xlim=(lo[0], hi[0]), ylim=(lo[1], hi[1]), zlim=(lo[2], hi[2]), xlabel="x, mm", ylabel="y, mm", zlabel="z, mm")
+    ax.set(
+        xlim=(lo[0], hi[0]),
+        ylim=(lo[1], hi[1]),
+        zlim=(lo[2], hi[2]),
+        xlabel="x, mm",
+        ylabel="y, mm",
+        zlabel="z, mm",
+    )
     ax.set_box_aspect(np.maximum(hi - lo, 1e-6))
     ax.view_init(elev=18, azim=-60)
     fig.colorbar(lines, ax=ax, shrink=0.6, pad=0.1, label="von Mises, MPa")

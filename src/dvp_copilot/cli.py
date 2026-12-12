@@ -2,6 +2,8 @@
 
 dvp-copilot ask "Will the frame survive hard cornering?"      # interactive: answers the agent's questions
 dvp-copilot batch bench/m2_requests.yaml                       # all requests, graded, traces saved
+dvp-copilot bench --arm local|claude [--no-retrieval]          # M4 benchmark, results in bench/results
+dvp-copilot bench-table                                        # README table from bench/results
 options: --model qwen3:8b  --no-retrieval  --out <folder>
 """
 
@@ -57,7 +59,10 @@ def grade(res: AgentResult, expected: dict) -> tuple[bool, str]:
     """Deterministic grading: right clause and verdict, a question, or a refusal with no verdict."""
     if expected.get("out_of_scope"):
         ok = res.stop_reason == "out_of_scope" and res.overall is None and res.clause_id is None
-        return ok, "refused, no verdict" if ok else f"not refused (clause {res.clause_id}, overall {res.overall})"
+        return (
+            ok,
+            "refused, no verdict" if ok else f"not refused (clause {res.clause_id}, overall {res.overall})",
+        )
     if expected.get("ask"):
         ok = res.stop_reason == "asked_engineer" and res.overall is None
         return ok, "asked" if ok else f"did not ask (staged {res.clause_id}, overall {res.overall})"
@@ -80,8 +85,23 @@ def main(argv: list[str] | None = None) -> int:
         p.add_argument("--model", default=DEFAULT_MODEL)
         p.add_argument("--no-retrieval", action="store_true")
         p.add_argument("--out", type=Path, default=RUNS / "agent")
+    c = sub.add_parser("bench", help="M4 benchmark (bench/requests.yaml), one arm and retrieval setting")
+    c.add_argument("--arm", choices=["local", "claude"], required=True)
+    c.add_argument("--model", help=f"default {DEFAULT_MODEL} (local) or sonnet (claude)")
+    c.add_argument("--no-retrieval", action="store_true")
+    c.add_argument("--only", help="comma-separated request ids, e.g. B01,B31")
+    sub.add_parser("bench-table", help="print the README results table")
     args = ap.parse_args(argv)
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # model answers use symbols like <=
+    if args.cmd in ("bench", "bench-table"):
+        from . import bench
+
+        if args.cmd == "bench-table":
+            print(bench.table())
+            return 0
+        model = args.model or (DEFAULT_MODEL if args.arm == "local" else "sonnet")
+        bench.run(args.arm, not args.no_retrieval, model, args.only.split(",") if args.only else None)
+        return 0
     backend = OllamaBackend(args.model)
     retrieval = not args.no_retrieval
 

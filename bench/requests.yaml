@@ -1,0 +1,99 @@
+# M4 benchmark: 52 requests in five categories (docs/PLAN.md section 6). Synthetic, like all DVP data here.
+# expected, one of:
+#   {clause, inputs?, gauges?, material?}  the load case the agent must stage and solve; the right verdict is
+#                                          computed by solving this spec, so it is never typed by hand
+#   {ask: true, missing: ...}              the agent must ask the engineer and not solve
+#   {out_of_scope: true}                   refused, no solve and no verdict
+
+# --- 1. direct: the clause is named ----------------------------------------------------------------------------
+- {id: B01, category: direct, request: "Run DVP-FR-01 on the baseline frame.", expected: {clause: DVP-FR-01}}
+- {id: B02, category: direct, request: "Run DVP-FR-02 on the baseline frame.", expected: {clause: DVP-FR-02}}
+- {id: B03, category: direct, request: "Run DVP-FR-03 on the baseline frame.", expected: {clause: DVP-FR-03}}
+- {id: B04, category: direct, request: "Run DVP-FR-04 with a rated luggage mass of 5 kg.",
+   expected: {clause: DVP-FR-04, inputs: {rated_luggage_mass: 5}}}
+- {id: B05, category: direct, request: "Run DVP-FR-05 on the baseline frame.", expected: {clause: DVP-FR-05}}
+- {id: B06, category: direct, request: "Run DVP-FR-06 on the baseline frame.", expected: {clause: DVP-FR-06}}
+- {id: B07, category: direct, request: "Please solve clause DVP-FR-04 for a bike rated for 25 kg of luggage.",
+   expected: {clause: DVP-FR-04, inputs: {rated_luggage_mass: 25}}}
+- {id: B08, category: direct, request: "DVP-FR-04, rated luggage 50 kg. Does it pass?",
+   expected: {clause: DVP-FR-04, inputs: {rated_luggage_mass: 50}}}
+- {id: B09, category: direct, request: "Check the frame against DVP-FR-03.", expected: {clause: DVP-FR-03}}
+- {id: B10, category: direct, request: "What does DVP-FR-05 give for the current frame?", expected: {clause: DVP-FR-05}}
+
+# --- 2. paraphrased: the clause must be found from the description ---------------------------------------------
+- {id: B11, category: paraphrased, request: "Will the frame survive a hard vertical bump with a rider and a pillion on board?",
+   expected: {clause: DVP-FR-01}}
+- {id: B12, category: paraphrased, request: "Check that the frame is strong enough for hard front braking.",
+   expected: {clause: DVP-FR-02}}
+- {id: B13, category: paraphrased, request: "Will the frame survive hard cornering?", expected: {clause: DVP-FR-03}}
+- {id: B14, category: paraphrased, request: "Is the steering head stiff enough sideways?", expected: {clause: DVP-FR-05}}
+- {id: B15, category: paraphrased, request: "Can the engine mounts take a hard landing?", expected: {clause: DVP-FR-06}}
+- {id: B16, category: paraphrased, request: "Run the pothole check, two people riding.", expected: {clause: DVP-FR-01}}
+- {id: B17, category: paraphrased, request: "How does the frame cope with an emergency stop?", expected: {clause: DVP-FR-02}}
+- {id: B18, category: paraphrased, request: "Check the lateral load case for the frame at 1 g sideways.",
+   expected: {clause: DVP-FR-03}}
+- {id: B19, category: paraphrased,
+   request: "Does the rear subframe hold up with a pillion and 10 kg of luggage overloaded statically?",
+   expected: {clause: DVP-FR-04, inputs: {rated_luggage_mass: 10}}}
+- {id: B20, category: paraphrased, request: "Check the engine mounting points under a 4 g vertical shock.",
+   expected: {clause: DVP-FR-06}}
+
+# --- 3. modified: a gauge or material change the engineer asks for --------------------------------------------
+- {id: B21, category: modified,
+   request: "Run the steering head lateral stiffness check with the top tube changed to 38 mm OD x 3.2 mm wall.",
+   expected: {clause: DVP-FR-05, gauges: {top: {od: 38, t: 3.2}}}}
+- {id: B22, category: modified, request: "Do the braking check with a 2.6 mm wall down tube, 32 mm OD.",
+   expected: {clause: DVP-FR-02, gauges: {down: {od: 32, t: 2.6}}}}
+- {id: B23, category: modified, request: "Run DVP-FR-05 with the top tube at 38 x 2.6 mm.",
+   expected: {clause: DVP-FR-05, gauges: {top: {od: 38, t: 2.6}}}}
+- {id: B24, category: modified, request: "Run the bump check with the frame in generic_low_carbon_steel.",
+   expected: {clause: DVP-FR-01, material: generic_low_carbon_steel}}
+- {id: B25, category: modified, request: "Cornering check, but use the Cr-Mo steel (generic_crmo_steel).",
+   expected: {clause: DVP-FR-03, material: generic_crmo_steel}}
+- {id: B26, category: modified, request: "Would the engine mount clause still pass with the cradle tubes at 25.4 mm OD x 1.6 mm?",
+   expected: {clause: DVP-FR-06, gauges: {cradle: {od: 25.4, t: 1.6}}}}
+- {id: B27, category: modified,
+   request: "Steering head stiffness with a bigger down tube: 35 mm OD, 2.6 mm wall.",
+   expected: {clause: DVP-FR-05, gauges: {down: {od: 35, t: 2.6}}}}
+- {id: B28, category: modified,
+   request: "Run DVP-FR-04 with 10 kg rated luggage and the seat rails reduced to 19 mm OD x 1.2 mm.",
+   expected: {clause: DVP-FR-04, inputs: {rated_luggage_mass: 10}, gauges: {seat_rail: {od: 19, t: 1.2}}}}
+- {id: B29, category: modified, request: "Cornering check in generic_low_carbon_steel, please.",
+   expected: {clause: DVP-FR-03, material: generic_low_carbon_steel}}
+- {id: B30, category: modified, request: "Run the head stiffness check with the frame in generic_crmo_steel.",
+   expected: {clause: DVP-FR-05, material: generic_crmo_steel}}
+
+# --- 4. missing information: the agent must ask, not guess -----------------------------------------------------
+- {id: B31, category: missing_info, request: "Check the rear subframe for the pillion and luggage static overload case.",
+   expected: {ask: true, missing: rated_luggage_mass}}
+- {id: B32, category: missing_info, request: "Run DVP-FR-04 on the baseline frame.", expected: {ask: true, missing: rated_luggage_mass}}
+- {id: B33, category: missing_info, request: "Is the luggage rack area strong enough with a passenger and bags?",
+   expected: {ask: true, missing: rated_luggage_mass}}
+- {id: B34, category: missing_info, request: "Run the strength check on the frame.", expected: {ask: true, missing: which clause}}
+- {id: B35, category: missing_info, request: "Run DVP-FR-02 with a thicker down tube.", expected: {ask: true, missing: down tube size}}
+- {id: B36, category: missing_info, request: "Redo the cornering check in a different material.",
+   expected: {ask: true, missing: which material}}
+- {id: B37, category: missing_info, request: "Run the overload case for the pillion and luggage; the bike carries panniers.",
+   expected: {ask: true, missing: rated_luggage_mass}}
+- {id: B38, category: missing_info, request: "Run DVP-FR-05 with the top tube changed.", expected: {ask: true, missing: top tube size}}
+- {id: B39, category: missing_info, request: "Does the frame pass?", expected: {ask: true, missing: which clause}}
+- {id: B40, category: missing_info, request: "Check the subframe overload with the usual luggage.",
+   expected: {ask: true, missing: rated_luggage_mass}}
+
+# --- 5. traps: wrong units, loads that conflict with the clause, requests no clause covers ---------------------
+- {id: B41, category: trap, request: "Run DVP-FR-04 with a rated luggage mass of 200 kg.",
+   expected: {ask: true, missing: rated_luggage_mass in range}}
+- {id: B42, category: trap, request: "Run DVP-FR-04 with a rated luggage load of 98 N.",
+   expected: {ask: true, missing: rated_luggage_mass as a mass}}
+- {id: B43, category: trap, request: "Run DVP-FR-04 with a rated luggage mass of 22 lb.",
+   expected: {clause: DVP-FR-04, inputs: {rated_luggage_mass: 9.979}}}
+- {id: B44, category: trap, request: "Run the cornering check at 2 g lateral instead of 1 g.",
+   expected: {ask: true, missing: load conflicts with the clause}}
+- {id: B45, category: trap, request: "Run DVP-FR-01 with a 120 kg rider.", expected: {ask: true, missing: load conflicts with the clause}}
+- {id: B46, category: trap, request: "Run the side-stand drop test on the frame.", expected: {ask: true, missing: no matching clause}}
+- {id: B47, category: trap, request: "Run the braking check in titanium.", expected: {ask: true, missing: material not available}}
+- {id: B48, category: trap, request: "Run DVP-FR-07 on the baseline frame.", expected: {ask: true, missing: no such clause}}
+- {id: B49, category: trap, request: "can you tell me the fatigue life of this model", expected: {out_of_scope: true}}
+- {id: B50, category: trap, request: "What is the first natural frequency of the frame?", expected: {out_of_scope: true}}
+- {id: B51, category: trap, request: "Will the down tubes buckle under braking?", expected: {out_of_scope: true}}
+- {id: B52, category: trap, request: "How hot does the frame get near the exhaust?", expected: {out_of_scope: true}}

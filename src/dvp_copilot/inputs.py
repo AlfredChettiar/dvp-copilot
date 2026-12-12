@@ -59,13 +59,17 @@ class RequiredInput:
             if not found:
                 raise InputError(f"I could not find a number in '{answer}'. Expected {self.expected()}")
             if len(found) > 1:
-                raise InputError(f"'{answer}' has more than one value. Give one value. Expected {self.expected()}")
-            (value, unit), = found
+                raise InputError(
+                    f"'{answer}' has more than one value. Give one value. Expected {self.expected()}"
+                )
+            ((value, unit),) = found
             if unit and unit not in _UNITS:
                 raise InputError(f"'{unit}' is not a mass unit. Expected {self.expected()}")
             value = value * _UNITS[unit or self.unit] / _UNITS[self.unit]
         if value <= 0:
             raise InputError(f"{value:g} {self.unit} is not a positive mass. Expected {self.expected()}")
         if self.low is not None and not (self.low <= value <= self.high):
-            raise InputError(f"{value:g} {self.unit} is outside the plausible range. Expected {self.expected()}")
+            raise InputError(
+                f"{value:g} {self.unit} is outside the plausible range. Expected {self.expected()}"
+            )
         return value
