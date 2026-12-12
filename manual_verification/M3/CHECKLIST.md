@@ -44,7 +44,8 @@ Each request takes about 0.5 to 3 minutes on this PC, and longer as one conversa
 
 ## README and recording
 - [x] The README reads well, and its run steps match what you did.
-- [ ] Watch the demo recording `docs/img/demo.gif` (68 s; also at the top of the README on GitHub). It shows the
-      luggage input, FR-05 fail then fix, and the fatigue refusal; the model waits are time-lapsed and labelled.
+- [ ] Watch the demo video `docs/img/demo.mp4` (88 s; a GIF copy is at the top of the README). It shows the
+      luggage input, FR-05 fail then fix, and the fatigue refusal, with captions, highlights and zooms; the model
+      waits are time-lapsed and labelled.
 
 Signed off by alfred on: ____________

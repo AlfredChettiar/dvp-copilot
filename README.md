@@ -7,8 +7,9 @@ It runs on a local model through Ollama, with no API key.
 
 ![DVP Copilot demo: asks for a missing input, rejects a bad answer, fails a stiffness check, passes with a thicker tube, refuses a fatigue question](docs/img/demo.gif)
 
-*68 s, recorded from the running app; the waits for the local model (2 to 4 minutes a request on a laptop CPU) are
-time-lapsed and labelled. A still: [docs/img/app.png](docs/img/app.png).*
+*88 s, recorded from the running app: [full-quality MP4](docs/img/demo.mp4). The waits for the local model (1 to 4
+minutes a request on a laptop CPU) are time-lapsed and labelled with the real time. How it is made:
+[tools/demo](tools/demo/README.md).*
 
 ## Why
 Setting up durability load cases from a DVP sheet is slow and error-prone: the right clause, loads, constraints,
