@@ -52,7 +52,11 @@ class Conversation:
                 except InputError as e:
                     self.chat.append({"role": "assistant", "content": f"Not accepted: {e}"})
                     return None
-            message = "Engineer inputs (checked): " + "; ".join(values) + ". Use these values in apply_load_case inputs."
+            message = (
+                "Engineer inputs (checked): "
+                + "; ".join(values)
+                + ". Use these values in apply_load_case inputs."
+            )
         s.question, s.result = None, None  # a verdict belongs to this run only
         res, self.history, self.session = run_agent(
             message, self.backend, self.retrieval, self.history, s, self.out_dir, on_tool
@@ -63,7 +67,10 @@ class Conversation:
             if self.session.pending:
                 reply += "\n\nExpected: " + " ".join(n.expected() for n in self.session.pending)
         else:
-            reply = res.answer or "The model returned no answer. Please rephrase the request or start a new conversation."
+            reply = (
+                res.answer
+                or "The model returned no answer. Please rephrase the request or start a new conversation."
+            )
         self.chat.append({"role": "assistant", "content": reply})
         if res.overall and self.session.spec and self.session.result:
             self.solved.append(Solved(self.session.spec.clause_id, self.session.spec, self.session.result))

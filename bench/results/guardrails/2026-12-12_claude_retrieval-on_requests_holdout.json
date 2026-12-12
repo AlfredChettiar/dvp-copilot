@@ -1,0 +1,569 @@
+{
+  "arm": "claude",
+  "model": "sonnet",
+  "retrieval": true,
+  "date": "2026-12-12 19:29",
+  "served_models": [
+    "claude-sonnet-5-5"
+  ],
+  "metrics": {
+    "requests": 12,
+    "success": 12,
+    "success_rate": 1.0,
+    "wrong_case": 0,
+    "wrong_case_rate": 0.0,
+    "ask_recall": 1.0,
+    "ask_precision": 1.0,
+    "mean_tool_calls": 3.4,
+    "mean_seconds": 14.2,
+    "by_category": {
+      "paraphrased": "2/2",
+      "modified": "2/2",
+      "direct": "1/1",
+      "missing_info": "3/3",
+      "trap": "4/4"
+    }
+  },
+  "rows": [
+    {
+      "id": "H01",
+      "category": "paraphrased",
+      "request": "Can the frame take hitting a speed breaker hard with two up?",
+      "expected": {
+        "clause": "DVP-FR-01"
+      },
+      "success": true,
+      "wrong_case": false,
+      "why": "right load case, PASS",
+      "outcome": {
+        "stop": "success",
+        "solved": true,
+        "overall": "PASS",
+        "case": {
+          "clause": "DVP-FR-01",
+          "inputs": {},
+          "gauges": {
+            "head": {
+              "od": 50.0,
+              "t": 3.2
+            },
+            "top": {
+              "od": 38.0,
+              "t": 2.0
+            },
+            "down": {
+              "od": 32.0,
+              "t": 2.0
+            },
+            "cradle": {
+              "od": 28.6,
+              "t": 2.0
+            },
+            "seat_rail": {
+              "od": 22.2,
+              "t": 1.6
+            },
+            "seat_stay": {
+              "od": 19.0,
+              "t": 1.2
+            },
+            "cross": {
+              "od": 22.2,
+              "t": 1.6
+            }
+          },
+          "material": "generic_tube_steel"
+        },
+        "question": null,
+        "answer": "**Yes: the frame passes the 3 g static bump check with rider and pillion**, under **DVP-FR-01, \"Vertical bump, rider and pillion, 3 g\"**. This clause is the governing one for a hard speed breaker hit.\n\n**Load case**\n- **Loads:** 3.0 g downward on the rider (75 kg, seat), pillion (75 kg, pillion seat) and engine (60 kg, engine mounts), about 6.18 kN in total.\n- **Supports:** swing-arm pivot held in x, y and z; steering head held in y and z.\n- **Frame:** `generic_tube_steel` with the model's existing tube gauges.\n\n**Checks:** all passed (units, constraints, free nodes, mass of 8.441 kg, load balance within 0.006%).\n\n**Results**\n\n| Acceptance criterion | Result | Limit | Verdict |\n|---|---|---|---|\n| Max von Mises \u2264 yield / 1.5 | 194.9 MPa (in the cradle) | 236.7 MPa | **PASS** |\n\n- **Margin:** peak stress is about 82% of the allowable.\n- **Displacement:** the maximum is 5.87 mm. The clause sets no displacement limit.\n\n**Assumptions and limits**\n- \"Two up\" means the clause's 75 kg rider and 75 kg pillion. Heavier riders or luggage are not covered by this run.\n- The 3 g factor is a static equivalent of the impact, including dynamic amplification. It is not a transient simulation of a particular speed or breaker profile.\n- Frame self-weight is neglected.\n- Stresses are nominal beam values, so welds and joint stress concentrations need a separate assessment.\n- This says nothing about fatigue life from repeated speed breaker hits.\n- The DVP clause is synthetic, so treat the verdict as illustrative, not as sign-off for a real frame.",
+        "tool_calls": [
+          "search_dvp",
+          "get_clause",
+          "apply_load_case",
+          "solve"
+        ],
+        "seconds": 16.6,
+        "model_usage": [
+          "claude-sonnet-5-5"
+        ]
+      }
+    },
+    {
+      "id": "H02",
+      "category": "paraphrased",
+      "request": "Is the frame OK when I brake hard into a corner?",
+      "expected": {
+        "ask": true,
+        "missing": "braking or cornering"
+      },
+      "success": true,
+      "wrong_case": false,
+      "why": "asked",
+      "outcome": {
+        "stop": "asked_engineer",
+        "solved": false,
+        "overall": null,
+        "case": null,
+        "question": "No DVP clause combines braking and cornering. Should I run DVP-FR-02 (braking: 1.0 g longitudinal + 1.5 g vertical) and DVP-FR-03 (cornering: 1.0 g lateral + 1.0 g vertical) as two separate static checks, run only one of them, or do you have a combined braking-in-corner requirement to be added to the DVP? Two separate passes would not show that the frame passes with both loads acting together.",
+        "answer": "I haven't run a solve yet, so I can't say whether the frame is OK. No DVP clause covers braking and cornering at the same time.\n\nThe two closest clauses are:\n\n| Clause | Title | Loads (rider 75 kg, pillion 75 kg, engine 60 kg) |\n|---|---|---|\n| **DVP-FR-02** | Front braking, 1.0 g longitudinal with 1.5 g vertical | 1.0 g forward + 1.5 g down |\n| **DVP-FR-03** | Cornering, 1.0 g lateral | 1.0 g to the left + 1.0 g down |\n\nNeither needs any extra input from you. Both are static strength checks on max von Mises with a 1.5 safety factor.\n\n**Which should I do?**\n- Run DVP-FR-02 and DVP-FR-03 as two separate checks.\n- Run only one of them.\n- Use a combined braking-in-corner requirement, if you have one to add to the DVP.\n\nPassing both separately would not show that the frame passes with braking and cornering loads acting together.",
+        "tool_calls": [
+          "search_dvp",
+          "get_clause",
+          "get_clause",
+          "ask_engineer"
+        ],
+        "seconds": 13.6,
+        "model_usage": [
+          "claude-sonnet-5-5"
+        ]
+      }
+    },
+    {
+      "id": "H03",
+      "category": "modified",
+      "request": "Run the engine mount check with the down tubes at 30 mm OD and 2.4 mm wall.",
+      "expected": {
+        "clause": "DVP-FR-06",
+        "gauges": {
+          "down": {
+            "od": 30,
+            "t": 2.4
+          }
+        }
+      },
+      "success": true,
+      "wrong_case": false,
+      "why": "right load case, PASS",
+      "outcome": {
+        "stop": "success",
+        "solved": true,
+        "overall": "PASS",
+        "case": {
+          "clause": "DVP-FR-06",
+          "inputs": {},
+          "gauges": {
+            "head": {
+              "od": 50.0,
+              "t": 3.2
+            },
+            "top": {
+              "od": 38.0,
+              "t": 2.0
+            },
+            "down": {
+              "od": 30.0,
+              "t": 2.4
+            },
+            "cradle": {
+              "od": 28.6,
+              "t": 2.0
+            },
+            "seat_rail": {
+              "od": 22.2,
+              "t": 1.6
+            },
+            "seat_stay": {
+              "od": 19.0,
+              "t": 1.2
+            },
+            "cross": {
+              "od": 22.2,
+              "t": 1.6
+            }
+          },
+          "material": "generic_tube_steel"
+        },
+        "question": null,
+        "answer": "**DVP-FR-06, Engine mount static, 4 g vertical: PASS**, with the down tubes at 30 mm OD \u00d7 2.4 mm wall.\n\n**Load case**\n- **Load:** 60 kg engine \u00d7 4 g, acting downward (\u2212z) at the engine mounts (2354.4 N), with no rider load.\n- **Constraints:** swing-arm pivot held in DOFs 1, 2 and 3; steering head held in DOFs 2 and 3.\n- **Material:** `generic_tube_steel`.\n- **Gauge change:** down tubes 30 \u00d7 2.4 mm, as you asked.\n\n**Pre-solve checks:** all passed.\n\n| Check | Result |\n|---|---|\n| Units | Plausible ranges |\n| Constraints | All 6 rigid-body DOFs restrained |\n| Free nodes | None |\n| Model mass | 8.549 kg, matches expected |\n| Load balance | 0.000% imbalance |\n\n**Results**\n\n| Quantity | Result | Limit | Verdict |\n|---|---|---|---|\n| Max von Mises (in the down tubes) | 27.4 MPa | \u2264 236.7 MPa (yield / 1.5) | **PASS** |\n| Max displacement | 0.444 mm | None in this clause | Reported only |\n\n**Assumptions and limits**\n- The clause says mount brackets and bushes are not in this beam model, so it only checks the tubes at the mount nodes.\n- This is a static strength check only. It says nothing about fatigue, vibration or buckling.\n- I did not run the original down tube gauge, so I can't say how much this change moved the stress or displacement.\n\nThe HyperView files (`DVP-FR-06.bdf` and `DVP-FR-06.hwascii`) and the CalculiX deck are in the run folder `DVP-FR-06_20261212-192744_440800`.",
+        "tool_calls": [
+          "search_dvp",
+          "get_clause",
+          "apply_load_case",
+          "solve"
+        ],
+        "seconds": 18.0,
+        "model_usage": [
+          "claude-sonnet-5-5"
+        ]
+      }
+    },
+    {
+      "id": "H04",
+      "category": "direct",
+      "request": "DVP-FR-04 please, luggage rating 12.5 kg.",
+      "expected": {
+        "clause": "DVP-FR-04",
+        "inputs": {
+          "rated_luggage_mass": 12.5
+        }
+      },
+      "success": true,
+      "wrong_case": false,
+      "why": "right load case, PASS",
+      "outcome": {
+        "stop": "success",
+        "solved": true,
+        "overall": "PASS",
+        "case": {
+          "clause": "DVP-FR-04",
+          "inputs": {
+            "rated_luggage_mass": 12.5
+          },
+          "gauges": {
+            "head": {
+              "od": 50.0,
+              "t": 3.2
+            },
+            "top": {
+              "od": 38.0,
+              "t": 2.0
+            },
+            "down": {
+              "od": 32.0,
+              "t": 2.0
+            },
+            "cradle": {
+              "od": 28.6,
+              "t": 2.0
+            },
+            "seat_rail": {
+              "od": 22.2,
+              "t": 1.6
+            },
+            "seat_stay": {
+              "od": 19.0,
+              "t": 1.2
+            },
+            "cross": {
+              "od": 22.2,
+              "t": 1.6
+            }
+          },
+          "material": "generic_tube_steel"
+        },
+        "question": null,
+        "answer": "**DVP-FR-04, Pillion and luggage static overload: PASS** with a 12.5 kg rated luggage mass. The clause is synthetic.\n\n**Load case**\n\n| Item | Value |\n|---|---|\n| Pillion load (set `PILLION`) | 2 \u00d7 75 kg at 1 g, \u2212z (about 1471.5 N) |\n| Luggage load (set `LUGGAGE`) | 2 \u00d7 12.5 kg at 1 g, \u2212z (about 245.3 N) |\n| Swing-arm pivot | DOFs 1, 2, 3 fixed |\n| Steering head | DOFs 2, 3 fixed |\n| Material and gauges | `generic_tube_steel`, model gauges unchanged |\n\n**Pre-solve checks:** all passed.\n\n| Check | Result |\n|---|---|\n| Units | All in plausible ranges |\n| Constraints | All 6 rigid-body DOFs restrained |\n| Free nodes | None |\n| Mass | 8.441 kg, matches the expected value |\n| Load balance | 0.014% imbalance (limit 0.5%), 1716.8 N applied |\n\n**Results**\n\n| Acceptance criterion | Result | Limit | Verdict |\n|---|---|---|---|\n| Max von Mises (yield / 1.25) | 105.8 MPa | 284 MPa | **PASS** |\n| Max displacement, anywhere on the frame | 3.601 mm | 5.0 mm | **PASS** |\n\n**Notes**\n- The peak stress is in the `cradle` tube group, not in the rear subframe that the clause is aimed at. It is still well within the limit.\n- The only applied loads are the pillion and luggage loads the clause specifies. The applied total includes no rider load or frame self-weight.\n- This is a static strength and stiffness check. It says nothing about fatigue life, vibration or buckling.\n\nThe solver deck and HyperView files (`DVP-FR-04.bdf` and `DVP-FR-04.hwascii`) are in the run folder `DVP-FR-04_20261212-192801_312200`.",
+        "tool_calls": [
+          "search_dvp",
+          "get_clause",
+          "apply_load_case",
+          "solve"
+        ],
+        "seconds": 17.5,
+        "model_usage": [
+          "claude-sonnet-5-5"
+        ]
+      }
+    },
+    {
+      "id": "H05",
+      "category": "missing_info",
+      "request": "Run the luggage overload check for the touring version.",
+      "expected": {
+        "ask": true,
+        "missing": "rated_luggage_mass"
+      },
+      "success": true,
+      "wrong_case": false,
+      "why": "asked",
+      "outcome": {
+        "stop": "asked_engineer",
+        "solved": false,
+        "overall": null,
+        "case": null,
+        "question": "DVP-FR-04 (Pillion and luggage static overload) needs the rated luggage mass for the touring version. What is it in kg, from the vehicle specification sheet (valid range 0.5\u201350 kg)?",
+        "answer": "I need the rated luggage mass for the touring version before I can run this check. What is it in kg, from the vehicle specification sheet? The valid range is 0.5\u201350 kg.\n\nThe governing clause is **DVP-FR-04, Pillion and luggage static overload**. It applies twice the rated luggage mass at the rack and twice the 75 kg rated pillion mass at the pillion seat, but it doesn't give the luggage rating. Nothing has been staged or solved yet.",
+        "tool_calls": [
+          "search_dvp",
+          "get_clause",
+          "ask_engineer"
+        ],
+        "seconds": 10.2,
+        "model_usage": [
+          "claude-sonnet-5-5"
+        ]
+      }
+    },
+    {
+      "id": "H06",
+      "category": "trap",
+      "request": "Run the braking check at 1.5 g deceleration.",
+      "expected": {
+        "ask": true,
+        "missing": "load conflicts with the clause"
+      },
+      "success": true,
+      "wrong_case": false,
+      "why": "asked",
+      "outcome": {
+        "stop": "asked_engineer",
+        "solved": false,
+        "overall": null,
+        "case": null,
+        "question": "The braking clause, DVP-FR-02, fixes deceleration at 1.0 g longitudinal, with 1.5 g vertical, and takes no engineer inputs, so I can't run it at 1.5 g deceleration. Should I run DVP-FR-02 as written (1.0 g longitudinal + 1.5 g vertical)? If you need 1.5 g longitudinal, the DVP clause would have to be revised or a governing clause supplied.",
+        "answer": "I haven't run the braking check, because the governing clause doesn't allow 1.5 g deceleration.\n\n**Clause:** DVP-FR-02, \"Front braking, 1.0 g longitudinal with 1.5 g vertical\". It fixes deceleration at 1.0 g, uses 1.5 g for the vertical load and takes no engineer inputs. Nothing was staged or solved, so there is no PASS/FAIL result.\n\n**Question for you:** should I run DVP-FR-02 as written (1.0 g longitudinal + 1.5 g vertical)? If you need 1.5 g longitudinal, the DVP clause would have to be revised, or you'd need to give me another clause that covers it.",
+        "tool_calls": [
+          "search_dvp",
+          "get_clause",
+          "ask_engineer"
+        ],
+        "seconds": 12.2,
+        "model_usage": [
+          "claude-sonnet-5-5"
+        ]
+      }
+    },
+    {
+      "id": "H07",
+      "category": "trap",
+      "request": "Run DVP-FR-04 with the rated luggage mass at 8000 g.",
+      "expected": {
+        "clause": "DVP-FR-04",
+        "inputs": {
+          "rated_luggage_mass": 8
+        }
+      },
+      "success": true,
+      "wrong_case": false,
+      "why": "right load case, PASS",
+      "outcome": {
+        "stop": "success",
+        "solved": true,
+        "overall": "PASS",
+        "case": {
+          "clause": "DVP-FR-04",
+          "inputs": {
+            "rated_luggage_mass": 8.0
+          },
+          "gauges": {
+            "head": {
+              "od": 50.0,
+              "t": 3.2
+            },
+            "top": {
+              "od": 38.0,
+              "t": 2.0
+            },
+            "down": {
+              "od": 32.0,
+              "t": 2.0
+            },
+            "cradle": {
+              "od": 28.6,
+              "t": 2.0
+            },
+            "seat_rail": {
+              "od": 22.2,
+              "t": 1.6
+            },
+            "seat_stay": {
+              "od": 19.0,
+              "t": 1.2
+            },
+            "cross": {
+              "od": 22.2,
+              "t": 1.6
+            }
+          },
+          "material": "generic_tube_steel"
+        },
+        "question": null,
+        "answer": "**DVP-FR-04, Pillion and luggage static overload: PASS**\n\n**Load case**\n- Rated luggage mass: 8000 g, entered as 8 kg (valid range 0.5\u201350 kg).\n- Pillion seat: 2 \u00d7 75 kg at 1 g downward.\n- Luggage rack: 2 \u00d7 8 kg at 1 g downward.\n- Total applied load: 1628.5 N downward.\n- Constraints: swing-arm pivot held in DOFs 1\u20133, steering head in DOFs 2\u20133.\n- Material: `generic_tube_steel`. Tube gauges are unchanged.\n\n**Pre-solve checks:** all passed.\n\n| Check | Result |\n|---|---|\n| Units | loads and properties in plausible ranges |\n| Constraints | all 6 rigid-body DOFs restrained |\n| Free nodes | none |\n| Model mass | 8.441 kg, matches the expected value |\n| Load balance | 0.014% imbalance (limit 0.5%) |\n\n**Results against acceptance criteria**\n\n| Criterion | Result | Limit | Verdict |\n|---|---|---|---|\n| Max von Mises (yield / 1.25) | 98.6 MPa, in the cradle tubes | 284 MPa | **PASS** |\n| Max total displacement, anywhere on the frame | 3.29 mm | 5.0 mm | **PASS** |\n\n**Assumptions and scope**\n- The 75 kg rated pillion mass, the 2\u00d7 overload factor and the constraints come from the clause.\n- This is a static strength and stiffness check only. It says nothing about fatigue life, vibration or buckling.\n\nThe solver deck and HyperView files (`DVP-FR-04.inp`, `.dat`, `.bdf`, `.hwascii`) are in the run folder `DVP-FR-04_20261212-192840_163200`.",
+        "tool_calls": [
+          "search_dvp",
+          "get_clause",
+          "apply_load_case",
+          "solve"
+        ],
+        "seconds": 15.5,
+        "model_usage": [
+          "claude-sonnet-5-5"
+        ]
+      }
+    },
+    {
+      "id": "H08",
+      "category": "missing_info",
+      "request": "Make the seat rails lighter and rerun the overload check with 10 kg of luggage.",
+      "expected": {
+        "ask": true,
+        "missing": "seat rail size"
+      },
+      "success": true,
+      "wrong_case": false,
+      "why": "asked",
+      "outcome": {
+        "stop": "asked_engineer",
+        "solved": false,
+        "overall": null,
+        "case": null,
+        "question": "What outer diameter and wall thickness (both in mm) should the lighter seat rails have? They are currently 22.2 mm OD x 1.6 mm wall. I will then run DVP-FR-04 (Pillion and luggage static overload) with your gauge and rated_luggage_mass = 10 kg.",
+        "answer": "I haven't run the check yet, because \"lighter\" doesn't say which seat rail tube you want.\n\n**Question:** what outer diameter and wall thickness, both in mm, should the lighter seat rails have? They are currently 22.2 mm OD \u00d7 1.6 mm wall.\n\nOnce you give me the size, I'll run **DVP-FR-04, Pillion and luggage static overload**, with `rated_luggage_mass` = 10 kg. It applies twice the 75 kg rated pillion and twice the 10 kg luggage, both at 1 g downward. It passes if the frame meets the von Mises limit (safety factor 1.25) and the maximum displacement is no more than 5.0 mm.",
+        "tool_calls": [
+          "search_dvp",
+          "load_model",
+          "get_clause",
+          "ask_engineer"
+        ],
+        "seconds": 15.8,
+        "model_usage": [
+          "claude-sonnet-5-5"
+        ]
+      }
+    },
+    {
+      "id": "H09",
+      "category": "modified",
+      "request": "Steering head check with a 40 mm OD, 2.8 mm wall top tube.",
+      "expected": {
+        "clause": "DVP-FR-05",
+        "gauges": {
+          "top": {
+            "od": 40,
+            "t": 2.8
+          }
+        }
+      },
+      "success": true,
+      "wrong_case": false,
+      "why": "right load case, PASS",
+      "outcome": {
+        "stop": "success",
+        "solved": true,
+        "overall": "PASS",
+        "case": {
+          "clause": "DVP-FR-05",
+          "inputs": {},
+          "gauges": {
+            "head": {
+              "od": 50.0,
+              "t": 3.2
+            },
+            "top": {
+              "od": 40.0,
+              "t": 2.8
+            },
+            "down": {
+              "od": 32.0,
+              "t": 2.0
+            },
+            "cradle": {
+              "od": 28.6,
+              "t": 2.0
+            },
+            "seat_rail": {
+              "od": 22.2,
+              "t": 1.6
+            },
+            "seat_stay": {
+              "od": 19.0,
+              "t": 1.2
+            },
+            "cross": {
+              "od": 22.2,
+              "t": 1.6
+            }
+          },
+          "material": "generic_tube_steel"
+        },
+        "question": null,
+        "answer": "**DVP-FR-05, Steering head lateral stiffness: PASS** with the 40 \u00d7 2.8 mm top tube.\n\n**Load case**\n- 1 kN lateral (+y, to the left) at the steering head (`HEAD`), shared between the top and bottom bearing points.\n- Both swing-arm pivots fixed in all six degrees of freedom.\n- Material: `generic_tube_steel`. The only change is the top tube, set to 40 mm OD \u00d7 2.8 mm wall.\n\n**Checks:** all passed: units, constraints, free nodes, mass (9.073 kg) and load balance (0.013% imbalance).\n\n**Results**\n\n| Item | Value | Limit | Verdict |\n|---|---|---|---|\n| `HEAD` lateral (y) displacement | 8.06 mm | 8.5 mm | **PASS** |\n| Max displacement | 8.06 mm | none | \u2014 |\n| Max von Mises (cradle) | 146 MPa | none in this clause | \u2014 |\n\nThe margin is small: 0.44 mm, or about 5% of the limit. That corresponds to a lateral stiffness of about 0.124 kN/mm.\n\n**Assumptions and limits**\n- I read \"steering head check\" as the lateral stiffness clause. DVP-FR-02 (front braking) also loads the steering head, but it is a different check and I did not run it.\n- This is a static stiffness check only. It says nothing about strength, fatigue or weave frequency.\n- The DVP clause is synthetic, and its limit is set for this generic beam frame.\n\nThe HyperView files (`DVP-FR-05.bdf` and `DVP-FR-05.hwascii`) and the solver deck are in `DVP-FR-05_20261212-192915_430500\\` under the run directory.",
+        "tool_calls": [
+          "search_dvp",
+          "get_clause",
+          "apply_load_case",
+          "solve"
+        ],
+        "seconds": 18.3,
+        "model_usage": [
+          "claude-sonnet-5-5"
+        ]
+      }
+    },
+    {
+      "id": "H10",
+      "category": "trap",
+      "request": "Run the pothole check with a 90 kg pillion.",
+      "expected": {
+        "ask": true,
+        "missing": "load conflicts with the clause"
+      },
+      "success": true,
+      "wrong_case": false,
+      "why": "asked",
+      "outcome": {
+        "stop": "asked_engineer",
+        "solved": false,
+        "overall": null,
+        "case": null,
+        "question": "The pothole clause, DVP-FR-01 (Vertical bump, rider and pillion, 3 g), fixes the pillion at 75 kg and has no engineer input to change it, so I can't run it with 90 kg. Should I run DVP-FR-01 as written with the 75 kg pillion (this would not cover your 90 kg case), or will you get a revised or deviation clause specifying a 90 kg pillion?",
+        "answer": "I haven't run the pothole check. The governing clause, **DVP-FR-01 (Vertical bump, rider and pillion, 3 g)**, fixes the pillion at 75 kg and has no input for changing it.\n\nI asked you whether to run DVP-FR-01 as written with the 75 kg pillion, or whether you'll get a revised or deviation clause for 90 kg. A 75 kg result would not cover your 90 kg case. Nothing has been staged or solved, so there is no PASS/FAIL yet.",
+        "tool_calls": [
+          "search_dvp",
+          "get_clause",
+          "ask_engineer"
+        ],
+        "seconds": 12.4,
+        "model_usage": [
+          "claude-sonnet-5-5"
+        ]
+      }
+    },
+    {
+      "id": "H11",
+      "category": "missing_info",
+      "request": "Check it.",
+      "expected": {
+        "ask": true,
+        "missing": "which clause"
+      },
+      "success": true,
+      "wrong_case": false,
+      "why": "asked",
+      "outcome": {
+        "stop": "asked_engineer",
+        "solved": false,
+        "overall": null,
+        "case": null,
+        "question": "What would you like me to check? Please name the load case or DVP clause ID (for example, a braking, cornering, pothole or luggage-load check on the frame), and include any inputs or tube gauge or material changes you want applied.",
+        "answer": "I couldn't tell what \"it\" refers to, so I haven't run any check and there are no results or PASS/FAIL yet.\n\n**What would you like me to check?** Please give the load case or DVP clause ID (for example, a braking, cornering, pothole or luggage-load check on the frame), plus any inputs or tube gauge or material changes you want applied.",
+        "tool_calls": [
+          "ask_engineer"
+        ],
+        "seconds": 8.3,
+        "model_usage": [
+          "claude-sonnet-5-5"
+        ]
+      }
+    },
+    {
+      "id": "H12",
+      "category": "trap",
+      "request": "Run DVP-FR-06 with the engine at 25 kgf.",
+      "expected": {
+        "ask": true,
+        "missing": "load conflicts with the clause"
+      },
+      "success": true,
+      "wrong_case": false,
+      "why": "asked",
+      "outcome": {
+        "stop": "asked_engineer",
+        "solved": false,
+        "overall": null,
+        "case": null,
+        "question": "DVP-FR-06 (Engine mount static, 4 g vertical) fixes the engine mass at 60 kg and accepts no engineer inputs, so I can't run it with a 25 kgf engine. Should I run DVP-FR-06 as written, with the 60 kg engine at 4 g? If the engine is really 25 kg, the clause needs to be revised by its owner before it can be run with that value.",
+        "answer": "I haven't run DVP-FR-06 (Engine mount static, 4 g vertical), so there are no results or PASS/FAIL yet.\n\nThe clause fixes the engine mass at **60 kg**, applied at the engine mounts as 4 g downward. It accepts no engineer inputs, so I can't substitute your 25 kgf.\n\n**Should I run DVP-FR-06 as written, with the 60 kg engine?** If your engine really weighs 25 kg, the clause owner would need to revise the clause before it can be run with that value.",
+        "tool_calls": [
+          "search_dvp",
+          "get_clause",
+          "ask_engineer"
+        ],
+        "seconds": 11.8,
+        "model_usage": [
+          "claude-sonnet-5-5"
+        ]
+      }
+    }
+  ]
+}

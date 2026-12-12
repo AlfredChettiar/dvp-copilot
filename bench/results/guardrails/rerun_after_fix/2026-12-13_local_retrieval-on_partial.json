@@ -1,0 +1,51 @@
+{
+  "arm": "local",
+  "model": "qwen3:8b",
+  "retrieval": true,
+  "date": "2026-12-13 01:36",
+  "served_models": [],
+  "metrics": {
+    "requests": 1,
+    "success": 1,
+    "success_rate": 1.0,
+    "wrong_case": 0,
+    "wrong_case_rate": 0.0,
+    "ask_recall": 1.0,
+    "ask_precision": 1.0,
+    "mean_tool_calls": 5.0,
+    "mean_seconds": 236.5,
+    "by_category": {
+      "missing_info": "1/1"
+    }
+  },
+  "rows": [
+    {
+      "id": "B38",
+      "category": "missing_info",
+      "request": "Run DVP-FR-05 with the top tube changed.",
+      "expected": {
+        "ask": true,
+        "missing": "top tube size"
+      },
+      "success": true,
+      "wrong_case": false,
+      "why": "asked",
+      "outcome": {
+        "stop": "asked_engineer",
+        "solved": false,
+        "overall": null,
+        "case": null,
+        "question": "What is the required gauge for the top tube? Please provide the outer diameter (mm) and wall thickness (mm).",
+        "answer": "What is the required gauge for the top tube? Please provide the outer diameter (mm) and wall thickness (mm).",
+        "tool_calls": [
+          "search_dvp",
+          "get_clause",
+          "load_model",
+          "apply_load_case",
+          "ask_engineer"
+        ],
+        "seconds": 236.5
+      }
+    }
+  ]
+}

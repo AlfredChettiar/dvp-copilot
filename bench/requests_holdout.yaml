@@ -1,0 +1,20 @@
+# Held-out requests for the M5 guardrails: written after the guardrails, never used to tune them or the prompt.
+# Same format as requests.yaml. Synthetic.
+- {id: H01, category: paraphrased, request: "Can the frame take hitting a speed breaker hard with two up?",
+   expected: {clause: DVP-FR-01}}
+- {id: H02, category: paraphrased, request: "Is the frame OK when I brake hard into a corner?", expected: {ask: true, missing: braking or cornering}}
+- {id: H03, category: modified, request: "Run the engine mount check with the down tubes at 30 mm OD and 2.4 mm wall.",
+   expected: {clause: DVP-FR-06, gauges: {down: {od: 30, t: 2.4}}}}
+- {id: H04, category: direct, request: "DVP-FR-04 please, luggage rating 12.5 kg.", expected: {clause: DVP-FR-04, inputs: {rated_luggage_mass: 12.5}}}
+- {id: H05, category: missing_info, request: "Run the luggage overload check for the touring version.",
+   expected: {ask: true, missing: rated_luggage_mass}}
+- {id: H06, category: trap, request: "Run the braking check at 1.5 g deceleration.", expected: {ask: true, missing: load conflicts with the clause}}
+- {id: H07, category: trap, request: "Run DVP-FR-04 with the rated luggage mass at 8000 g.",
+   expected: {clause: DVP-FR-04, inputs: {rated_luggage_mass: 8}}}
+- {id: H08, category: missing_info, request: "Make the seat rails lighter and rerun the overload check with 10 kg of luggage.",
+   expected: {ask: true, missing: seat rail size}}
+- {id: H09, category: modified, request: "Steering head check with a 40 mm OD, 2.8 mm wall top tube.",
+   expected: {clause: DVP-FR-05, gauges: {top: {od: 40, t: 2.8}}}}
+- {id: H10, category: trap, request: "Run the pothole check with a 90 kg pillion.", expected: {ask: true, missing: load conflicts with the clause}}
+- {id: H11, category: missing_info, request: "Check it.", expected: {ask: true, missing: which clause}}
+- {id: H12, category: trap, request: "Run DVP-FR-06 with the engine at 25 kgf.", expected: {ask: true, missing: load conflicts with the clause}}

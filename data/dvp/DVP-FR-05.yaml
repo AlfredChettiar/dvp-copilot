@@ -1,5 +1,6 @@
 id: DVP-FR-05
 synthetic: true
+keywords: ["steering head", "head stiff", "head lateral"]  # word starts that tie a request to this clause (guardrail)
 title: Steering head lateral stiffness
 component: Main frame (steering head to swing-arm pivot)
 intent: >

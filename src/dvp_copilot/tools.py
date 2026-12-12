@@ -12,7 +12,7 @@ from typing import Any
 from pydantic import BaseModel, Field
 from rank_bm25 import BM25Okapi
 
-from . import checks
+from . import checks, guardrails
 from .ccx import CcxError
 from .dvp import MissingInput, clauses, get_clause, materials, spec_from_clause
 from .frame import load_model
@@ -53,6 +53,14 @@ class ApplyLoadCaseArgs(BaseModel):
     material: str | None = Field(None, description="material name if the engineer asked for a different one")
 
 
+class SurrogateArgs(BaseModel):
+    clause_id: str = Field(description="the clause to screen against")
+    gauges: dict[str, Gauge] = Field(default_factory=dict, description="candidate tube sizes by group; mm. Only the "
+                                     "wall thickness is in the trained range; a changed OD is out of range")  # fmt: skip
+    inputs: dict[str, float] = Field(default_factory=dict, description="engineer inputs the clause needs, as for "
+                                     "apply_load_case")  # fmt: skip
+
+
 class NoArgs(BaseModel):
     pass
 
@@ -69,9 +77,12 @@ class Session:
     out_dir: Path = RUNS / "agent"
     spec: LoadCaseSpec | None = None
     result: dict[str, Any] | None = None
+    solved_spec: LoadCaseSpec | None = None  # the spec behind result (the agent may stage again afterwards)
     question: str | None = None
     pending: list[RequiredInput] = field(default_factory=list)  # inputs the engineer still has to give
     log: list[dict] = field(default_factory=list)
+    user_text: str | None = None  # everything the engineer said; when set, plans are checked against it
+    plan: dict | None = None  # the checked plan behind spec: every value with its source
 
     # --- tools -------------------------------------------------------------------------------------------------
     def search_dvp(self, a: SearchDvpArgs) -> list[dict] | dict:
@@ -89,9 +100,14 @@ class Session:
 
     def get_clause(self, a: GetClauseArgs) -> dict:
         c = get_clause(a.clause_id)
-        needs = [RequiredInput.from_load(ld) for ld in c.loads if isinstance(ld, InertiaLoad) and ld.mass is None]
+        needs = [
+            RequiredInput.from_load(ld) for ld in c.loads if isinstance(ld, InertiaLoad) and ld.mass is None
+        ]
         self.pending = needs
-        return {**c.model_dump(exclude={"synthetic"}), "engineer_inputs_required": [n.as_dict() for n in needs]}
+        return {
+            **c.model_dump(exclude={"synthetic"}),
+            "engineer_inputs_required": [n.as_dict() for n in needs],
+        }
 
     def load_model(self, a: LoadModelArgs) -> dict:
         m = load_model(a.name)
@@ -118,8 +134,20 @@ class Session:
             self.pending = [n for n in self._needs(a.clause_id) if n.name in e.items]
             return {"status": "missing_input", "missing": e.items,
                     "instruction": "Do not guess. Call ask_engineer for these values."}  # fmt: skip
+        if self.user_text is not None:
+            inputs = {ld.param: ld.mass for ld in self.spec.loads if isinstance(ld, InertiaLoad) and ld.param}
+            v = guardrails.check(get_clause(a.clause_id), self.user_text, inputs, a.gauges, a.material,
+                                 model.gauges, sorted(materials()))  # fmt: skip
+            if not v.ok:
+                self.spec, self.plan = None, None
+                bad = {n for n in inputs if any(p.startswith(n) for p in v.problems)}
+                self.pending = [n for n in self._needs(a.clause_id) if n.name in bad]
+                return {"status": "blocked", "problems": v.problems,
+                        "instruction": "Nothing was staged. Do not solve and do not guess: call ask_engineer with one "
+                                       "question that resolves these problems."}  # fmt: skip
+            self.plan = v.plan
         self.pending = []
-        return {"status": "staged", "clause_id": a.clause_id, "loads": [ld.model_dump() for ld in self.spec.loads],
+        return {"status": "staged", "plan": self.plan, "clause_id": a.clause_id, "loads": [ld.model_dump() for ld in self.spec.loads],
                 "constraints": [c.model_dump() for c in self.spec.constraints],
                 "engineer_inputs": {ld.param: f"{ld.mass:g} {ld.mass_unit}" for ld in self.spec.loads
                                     if isinstance(ld, InertiaLoad) and ld.param},
@@ -135,6 +163,7 @@ class Session:
     def solve(self, a: NoArgs) -> dict:
         spec = self._staged()
         results, run, verdicts = run_spec(spec, self.out_dir)
+        self.solved_spec = spec
         out: dict[str, Any] = {"checks": [c.model_dump() for c in results]}
         if run is None:
             out["status"] = "not_solved: a pre-solve check failed"
@@ -150,8 +179,15 @@ class Session:
                 else "FAIL",
                 "files": {"deck": run.deck, "dat": run.dat, "bdf": run.bdf, "hwascii": run.hwascii},
             }
+        if self.plan is not None:
+            out["plan"] = self.plan  # what was solved, with where each value came from
         self.result = out
         return out
+
+    def surrogate_estimate(self, a: SurrogateArgs) -> dict:
+        from . import surrogate  # scikit-learn loads only when the agent screens
+
+        return surrogate.estimate(a.clause_id, a.gauges, a.inputs)
 
     def ask_engineer(self, a: AskEngineerArgs) -> dict:
         self.question = a.question
@@ -176,6 +212,9 @@ class Session:
                                 "gauge changes or a material change the engineer asked for.")),
             "run_checks": (NoArgs, "Run the deterministic pre-solve checks on the staged load case."),
             "solve": (NoArgs, "Run the checks, solve in CalculiX and evaluate PASS/FAIL against the clause."),
+            "surrogate_estimate": (SurrogateArgs, ("Quick estimate of a clause's acceptance values for candidate tube "
+                                   "wall thicknesses, with an uncertainty band and a trust grade. For 'what if' "
+                                   "screening only: never a verdict; confirm the chosen design with solve.")),
             "ask_engineer": (AskEngineerArgs, "Ask the engineer for missing or ambiguous information. Ends the turn."),
         }  # fmt: skip
         if not self.retrieval:

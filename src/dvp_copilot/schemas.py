@@ -45,7 +45,9 @@ class InertiaLoad(BaseModel):
     accel_g: float
     multiplier: float = 1.0
     param: str | None = Field(None, description="name of the engineer input that supplies a missing mass")
-    param_range: tuple[float, float] | None = Field(None, description="plausible range of that input, mass_unit")
+    param_range: tuple[float, float] | None = Field(
+        None, description="plausible range of that input, mass_unit"
+    )
     note: str = ""
 
 
@@ -83,6 +85,9 @@ class DvpClause(BaseModel):
     material_ref: str
     acceptance: list[Acceptance]
     notes: str = ""
+    keywords: list[str] = Field(
+        default_factory=list, description="word starts that tie a request to this clause"
+    )
     synthetic: Literal[True]
 
     def text(self) -> str:

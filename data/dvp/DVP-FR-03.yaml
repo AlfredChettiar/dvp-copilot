@@ -1,5 +1,6 @@
 id: DVP-FR-03
 synthetic: true
+keywords: ["corner", "lateral", "turn"]  # word starts that tie a request to this clause (guardrail)
 title: Cornering, 1.0 g lateral
 component: Main frame (double cradle)
 intent: >

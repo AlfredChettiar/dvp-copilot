@@ -3,6 +3,26 @@
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.0.0] - 2026-12-13
+
+### Added
+- **M4 benchmark:** 52 synthetic requests in five kinds, graded in code against solved expected load cases; a Claude
+  Code arm that drives the same tools through an MCP server (no API key); results tables in the README.
+- **M5 guardrails:** `apply_load_case` checks the plan against the engineer's words before staging it (clause
+  grounded in the request, inputs only from masses the engineer gave, no conflicting stated loads, requested changes
+  present) and records the source of every value. Wrong load cases on the benchmark: local model 11 to 1 over 104
+  requests (that one since fixed), Claude 2 to 0. 12 held-out requests (`bench/requests_holdout.yaml`).
+- **Surrogate:** `surrogate_estimate`, a Gaussian process per clause over the tube wall thicknesses, fitted on 360
+  CalculiX solves (`dvp-copilot surrogate-sample`, `surrogate-r2`); bands calibrated on separate solves; screening
+  only, never a verdict.
+- Architecture diagram (`docs/img/architecture.svg`).
+
+### Fixed
+- The Claude child process no longer inherits the host session's token; replies are saved as UTF-8.
+- Guardrail false block when the model restates the clause's own material; a requested tube change is no longer met
+  by the current size.
+- A final answer with PASS or FAIL but no solve in the request is sent back once, then marked "No verdict".
+
 ## [0.1.0] - 2026-12-12
 
 ### Added

@@ -1,5 +1,6 @@
 id: DVP-FR-01
 synthetic: true
+keywords: ["bump", "pothole", "speed breaker", "vertical"]  # word starts that tie a request to this clause (guardrail)
 title: Vertical bump, rider and pillion, 3 g
 component: Main frame (double cradle)
 intent: >

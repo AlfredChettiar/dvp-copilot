@@ -1,5 +1,6 @@
 id: DVP-FR-06
 synthetic: true
+keywords: ["engine mount", "mounting point", "landing"]  # word starts that tie a request to this clause (guardrail)
 title: Engine mount static, 4 g vertical
 component: Engine mounts and cradle
 intent: >

@@ -1,5 +1,6 @@
 id: DVP-FR-04
 synthetic: true
+keywords: ["luggage", "pillion", "subframe", "rack", "pannier", "overload"]  # word starts that tie a request to this clause (guardrail)
 title: Pillion and luggage static overload
 component: Rear subframe (seat rails, seat stays)
 intent: >

@@ -1,5 +1,6 @@
 id: DVP-FR-02
 synthetic: true
+keywords: ["brak", "brake", "stop", "decelerat"]  # word starts that tie a request to this clause (guardrail)
 title: Front braking, 1.0 g longitudinal with 1.5 g vertical
 component: Main frame (double cradle)
 intent: >
