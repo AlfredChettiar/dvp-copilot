@@ -35,7 +35,8 @@ Run `run.bat` again. It also prints the surrogate fit quality, then opens the pa
 ## In the app
 - [ ] `Which down tube wall, 1.4, 1.6 or 2.0 mm (keep the 32 mm OD), is the thinnest that still passes DVP-FR-02?`:
       the tool calls show `surrogate_estimate` for the candidates, then `apply_load_case` and `solve` for the one it
-      picks. The answer says which numbers are estimates and which come from the solver. (The local model may
+      picks. The answer says which numbers are estimates and which come from the solver. (The local model often
+      stops after the estimates: then the answer must start "No verdict". It may
       instead ask you to confirm a size, or skip the surrogate and solve directly; both are safe.)
 - [ ] The answer's PASS/FAIL comes from the solve, never from the estimate.
 
