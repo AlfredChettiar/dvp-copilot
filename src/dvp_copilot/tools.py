@@ -12,7 +12,7 @@ from typing import Any
 from pydantic import BaseModel, Field
 from rank_bm25 import BM25Okapi
 
-from . import checks
+from . import checks, guardrails
 from .ccx import CcxError
 from .dvp import MissingInput, clauses, get_clause, materials, spec_from_clause
 from .frame import load_model
@@ -73,6 +73,8 @@ class Session:
     question: str | None = None
     pending: list[RequiredInput] = field(default_factory=list)  # inputs the engineer still has to give
     log: list[dict] = field(default_factory=list)
+    user_text: str | None = None  # everything the engineer said; when set, plans are checked against it
+    plan: dict | None = None  # the checked plan behind spec: every value with its source
 
     # --- tools -------------------------------------------------------------------------------------------------
     def search_dvp(self, a: SearchDvpArgs) -> list[dict] | dict:
@@ -124,8 +126,20 @@ class Session:
             self.pending = [n for n in self._needs(a.clause_id) if n.name in e.items]
             return {"status": "missing_input", "missing": e.items,
                     "instruction": "Do not guess. Call ask_engineer for these values."}  # fmt: skip
+        if self.user_text is not None:
+            inputs = {ld.param: ld.mass for ld in self.spec.loads if isinstance(ld, InertiaLoad) and ld.param}
+            v = guardrails.check(get_clause(a.clause_id), self.user_text, inputs, a.gauges, a.material,
+                                 model.gauges, sorted(materials()))  # fmt: skip
+            if not v.ok:
+                self.spec, self.plan = None, None
+                bad = {n for n in inputs if any(p.startswith(n) for p in v.problems)}
+                self.pending = [n for n in self._needs(a.clause_id) if n.name in bad]
+                return {"status": "blocked", "problems": v.problems,
+                        "instruction": "Nothing was staged. Do not solve and do not guess: call ask_engineer with one "
+                                       "question that resolves these problems."}  # fmt: skip
+            self.plan = v.plan
         self.pending = []
-        return {"status": "staged", "clause_id": a.clause_id, "loads": [ld.model_dump() for ld in self.spec.loads],
+        return {"status": "staged", "plan": self.plan, "clause_id": a.clause_id, "loads": [ld.model_dump() for ld in self.spec.loads],
                 "constraints": [c.model_dump() for c in self.spec.constraints],
                 "engineer_inputs": {ld.param: f"{ld.mass:g} {ld.mass_unit}" for ld in self.spec.loads
                                     if isinstance(ld, InertiaLoad) and ld.param},
@@ -157,6 +171,8 @@ class Session:
                 else "FAIL",
                 "files": {"deck": run.deck, "dat": run.dat, "bdf": run.bdf, "hwascii": run.hwascii},
             }
+        if self.plan is not None:
+            out["plan"] = self.plan  # what was solved, with where each value came from
         self.result = out
         return out
 

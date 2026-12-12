@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -27,7 +28,8 @@ constraint. You may only pass engineer inputs the clause lists as required, and 
 the engineer explicitly asked for. If the request already states a required input (for example a rated mass), \
 pass it in apply_load_case inputs under the name get_clause gives instead of asking again.
 3. If a required input is missing or rejected, the request is ambiguous, or no clause fits, call ask_engineer with \
-one clear question and stop. Do not guess. When asking for an input, name it, its unit and its valid range.
+one clear question and stop. Do not guess. When asking for an input, name it, its unit and its valid range. If apply_load_case returns status blocked, \
+nothing was staged: ask the engineer about the problems it lists; never work around them.
 4. Then call apply_load_case and solve. If a check fails, you may fix your own tool arguments and retry at most \
 twice; otherwise report the failure.
 5. You never write solver deck text. Only call tools. Every clause is a static strength or stiffness check: never present a clause's verdict as an answer to a different question (fatigue life, frequencies, buckling).
@@ -68,6 +70,10 @@ def run_agent(
     find = "search_dvp" if retrieval else "list_dvp, then pick by title"
     messages = history or [{"role": "system", "content": SYSTEM_PROMPT.format(find=find)}]
     messages.append({"role": "user", "content": request})
+    if (
+        os.environ.get("DVP_GUARDRAILS", "1") != "0"
+    ):  # DVP_GUARDRAILS=0 reproduces the M4 (unguarded) behaviour
+        session.user_text = f"{session.user_text or ''}\n{request}".strip()  # plans are checked against this
     res = AgentResult(request=request, backend=backend.name, retrieval=retrieval)
     t0 = time.perf_counter()
     invalid_retry_used = empty_retry_used = False

@@ -85,6 +85,9 @@ class DvpClause(BaseModel):
     material_ref: str
     acceptance: list[Acceptance]
     notes: str = ""
+    keywords: list[str] = Field(
+        default_factory=list, description="word starts that tie a request to this clause"
+    )
     synthetic: Literal[True]
 
     def text(self) -> str:

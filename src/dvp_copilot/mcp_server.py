@@ -18,7 +18,8 @@ from .schemas import Gauge
 from .tools import Session
 
 session = Session(retrieval=os.environ.get("DVP_RETRIEVAL", "1") == "1",
-                  out_dir=Path(os.environ.get("DVP_OUT", RUNS / "mcp")))  # fmt: skip
+                  out_dir=Path(os.environ.get("DVP_OUT", RUNS / "mcp")),
+                  user_text=os.environ.get("DVP_USER_TEXT") if os.environ.get("DVP_GUARDRAILS", "1") != "0" else None)  # fmt: skip
 calls: list[dict] = []
 server = MCPServer("dvp")
 

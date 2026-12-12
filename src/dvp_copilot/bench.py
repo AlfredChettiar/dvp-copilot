@@ -193,7 +193,8 @@ def run_claude(request: str, retrieval: bool, model: str, out: Path, timeout: in
     state = work / "state.json"
     cfg = {"mcpServers": {"dvp": {"command": sys.executable, "args": ["-m", "dvp_copilot.mcp_server"],
            "env": {"DVP_RETRIEVAL": "1" if retrieval else "0", "DVP_STATE": str(state), "DVP_OUT": str(work),
-                   **{k: os.environ[k] for k in ("CCX_PATH",) if k in os.environ}}}}}  # fmt: skip
+                   "DVP_USER_TEXT": request,
+                   **{k: os.environ[k] for k in ("CCX_PATH", "DVP_GUARDRAILS") if k in os.environ}}}}}  # fmt: skip
     (work / "mcp.json").write_text(json.dumps(cfg, indent=2), encoding="utf-8")
     find = "search_dvp" if retrieval else "list_dvp, then pick by title"
     cmd = claude_command(request, work / "mcp.json", model, SYSTEM_PROMPT.format(find=find) + CLAUDE_RULES)
