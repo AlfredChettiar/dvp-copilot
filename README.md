@@ -32,15 +32,40 @@ builds the deck, checks it and judges the result.
 - **Checked against:** beam theory (cantilever tip deflection to 5 figures), an independent Python stiffness
   solve, and OptiStruct (steering head displacement 9.021688 mm against CalculiX's 9.021679 mm).
 
+## Results
+52 requests ([bench/requests.yaml](bench/requests.yaml)): direct, paraphrased, modified (tube or material change),
+missing information (must ask) and traps (wrong units, loads that conflict with the clause, no such clause, fatigue
+and similar questions). Graded in code, no LLM judge: *success* is the right load case solved with the right verdict,
+or asking or refusing when it should; *wrong load case* is a verdict on the wrong problem, the safety number. The
+right verdicts come from solving the expected load case, not from hand-typed answers. Raw results:
+[bench/results](bench/results). One run per cell.
+
+| Arm | Model | Retrieval | Date | Success | Wrong load case | Ask recall | Ask precision | Tool calls | s / request |
+|---|---|---|---|---|---|---|---|---|---|
+| Claude Code | claude-sonnet-5-5 | off | 2026-12-12 | 51/52 | 1 | 0.941 | 1.0 | 3.5 | 13.7 |
+| Claude Code | claude-sonnet-5-5 | on | 2026-12-12 | 51/52 | 1 | 0.941 | 1.0 | 3.6 | 14.4 |
+| local (Ollama) | qwen3:8b | off | 2026-12-12 | 43/52 | 4 | 0.765 | 0.722 | 4.1 | 209.3 |
+| local (Ollama) | qwen3:8b | on | 2026-12-12 | 42/52 | 7 | 0.647 | 0.786 | 4.8 | 199.9 |
+
+Local model on a laptop CPU (AMD Ryzen AI 5 340, no GPU); Claude Code headless on a Claude plan, using the same tools
+over MCP. The local retrieval-off times include a stretch where a duplicate run shared the CPU.
+
+**Where it fails.** The costly failures are verdicts on the wrong problem, and nearly all come from solving when
+the agent should have asked: the local model ran a default clause for vague requests ("Does the frame pass?"), ran
+DVP-FR-01 as written when asked for a 120 kg rider, ran a check unchanged when told to change a tube without a size,
+and once invented a 15 kg luggage mass. Claude's only miss, in both settings, was converting "98 N" of luggage to
+9.99 kg itself and solving, instead of asking about the unit (the code's input check never saw the newtons). The local
+model also asks when it does not need to (5 requests that gave everything, such as "22 lb"), and with retrieval on it
+once picked the cornering clause for an emergency stop. Retrieval made no difference for Claude and a small one, in
+both directions, for qwen3:8b; with six clauses, listing them all works as well as searching.
+
 ## Status
-M0 to M2 are done and signed off; M3 (this demo page) is in review. **No benchmark results are claimed yet**; the
-benchmark comes in M4. On the 10 M2 development requests, qwen3:8b chose the right clause and verdict, or asked or
-refused correctly, in 10 of 10 (those requests were also used for tuning). See the [plan](docs/PLAN.md), the
+M0 to M4 are built; M0 to M3 are signed off. See the [plan](docs/PLAN.md), the
 [progress log](docs/progress/README.md) and the [manual checks](manual_verification/README.md).
 
 ## Limits
 A beam model of a generic frame, linear static load cases only, six synthetic DVP clauses, a small local model on
-a CPU (0.5 to 3 minutes a request, longer as a conversation grows), and no benchmark yet. All DVP clauses and
+a CPU (2 to 4 minutes a request), and a benchmark of one run per cell on 52 requests written by the author. All DVP clauses and
 numbers in this repo are synthetic.
 
 ## Run it (Windows)
