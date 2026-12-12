@@ -124,7 +124,8 @@ def check(
     # 4. tube and material changes: asked for <=> in the plan, with the engineer's numbers
     nums = numbers(text)
     for group, pattern in GROUPS.items():
-        if group not in gauges and _mentions_change(text, pattern):
+        unchanged = group not in gauges or gauges[group] == model_gauges.get(group)
+        if unchanged and _mentions_change(text, pattern):
             problems.append(f"the request asks to change the {group.replace('_', ' ')} tube but gives no size in the "
                             "plan; ask for its OD and wall thickness in mm")  # fmt: skip
     for group, g in gauges.items():

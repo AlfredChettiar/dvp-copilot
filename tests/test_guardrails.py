@@ -100,3 +100,10 @@ def test_restating_the_clause_material_is_not_a_change():
         "Run DVP-FR-01 on the baseline frame.", "DVP-FR-01", material=get_clause("DVP-FR-01").material_ref
     )
     assert v.ok, v.problems
+
+
+def test_a_requested_tube_change_is_not_met_by_restating_the_current_size():
+    # regression (M5 local run, B38): qwen3 passed every tube at its model-card size, so "top tube changed" went through
+    current = {g: v.model_dump() for g, v in MG.items()}
+    v = check("Run DVP-FR-05 with the top tube changed.", "DVP-FR-05", gauges=current)
+    assert not v.ok and any("change the top tube" in p for p in v.problems), v.problems
