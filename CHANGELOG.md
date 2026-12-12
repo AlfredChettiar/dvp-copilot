@@ -21,6 +21,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - The Claude child process no longer inherits the host session's token; replies are saved as UTF-8.
 - Guardrail false block when the model restates the clause's own material; a requested tube change is no longer met
   by the current size.
+- A final answer with PASS or FAIL but no solve in the request is sent back once, then marked "No verdict".
 
 ## [0.1.0] - 2026-12-12
 

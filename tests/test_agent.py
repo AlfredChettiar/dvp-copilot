@@ -116,3 +116,18 @@ def test_empty_reply_gets_one_nudge(tmp_path):
     assert any(m["role"] == "user" and "empty" in m["content"] for m in messages)
     res, _, _ = run_agent("still nothing", backend, history=messages, session=Session(out_dir=tmp_path))
     assert (res.stop_reason, res.answer) == ("answer", "")  # only one nudge per request, then it stops
+
+
+def test_a_verdict_without_a_solve_is_never_passed_on(tmp_path):
+    # regression: qwen3 screened with surrogate_estimate and answered "PASS" without solving (M5 live check)
+    screen = ("surrogate_estimate", {"clause_id": "DVP-FR-02", "gauges": {"down": {"od": 32, "t": 1.4}}})
+    backend = ScriptedBackend([
+        _turn(screen),
+        _turn(content="1.4 mm is the thinnest. PASS against each acceptance criterion."),
+        _turn(content="1.4 mm still PASSES, the estimate is well below the limit."),
+    ])  # fmt: skip
+    res, history, _ = run_agent(
+        "Which down tube wall passes DVP-FR-02?", backend, session=Session(out_dir=tmp_path)
+    )
+    assert res.overall is None and res.answer.startswith("No verdict")
+    assert any("no PASS or FAIL" in m["content"] for m in history if m["role"] == "user")  # it was told once

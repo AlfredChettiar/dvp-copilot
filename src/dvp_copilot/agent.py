@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -16,6 +17,13 @@ from .scope import refusal, unsupported
 from .tools import Session
 
 MAX_TOOL_CALLS = 12
+VERDICT_NUDGE = (
+    "No solve has run in this request, so there is no PASS or FAIL. Either call apply_load_case and "
+    "solve for the chosen design, or answer without a verdict and say the numbers are surrogate estimates."
+)
+NO_VERDICT = (
+    "No verdict: nothing was solved in this request; any numbers below are estimates, not FE results.\n\n"
+)
 EMPTY_NUDGE = (
     "Your reply was empty. Handle my last request now: call the tools it needs, following the rules."
 )
@@ -79,7 +87,7 @@ def run_agent(
         session.user_text = f"{session.user_text or ''}\n{request}".strip()  # plans are checked against this
     res = AgentResult(request=request, backend=backend.name, retrieval=retrieval)
     t0 = time.perf_counter()
-    invalid_retry_used = empty_retry_used = False
+    invalid_retry_used = empty_retry_used = verdict_nudge_used = False
     if kind := unsupported(request):  # decided in code: BM25 always returns some clause
         res.answer, res.stop_reason = refusal(kind), "out_of_scope"
     while not res.stop_reason:
@@ -94,6 +102,14 @@ def run_agent(
             messages.append({"role": "user", "content": EMPTY_NUDGE})
             continue
         if not turn.tool_calls:
+            if session.result is None and re.search(
+                r"\b(PASS|FAIL)", turn.content
+            ):  # a verdict only from solve
+                if not verdict_nudge_used:
+                    verdict_nudge_used = True
+                    messages.append({"role": "user", "content": VERDICT_NUDGE})
+                    continue
+                turn.content = NO_VERDICT + turn.content
             res.answer, res.stop_reason = turn.content, "answer"
             break
         stop = None

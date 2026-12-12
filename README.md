@@ -100,7 +100,8 @@ a CPU (2 to 4 minutes a request), and a benchmark of one run per cell on 52 requ
 numbers in this repo are synthetic. The guardrails are pattern checks on the request text, not
 understanding: they miss the three held-out cases above, and anything phrased in ways they do not look for. The
 surrogate covers wall thicknesses from 0.7x to 1.4x the model card with the outer diameters fixed; outside that it
-says so and the agent must solve. The benchmark was run before the surrogate tool was added.
+says so and the agent must solve. The benchmark was run before the surrogate tool was added. A verdict without a solve is blocked in the local
+agent loop only, and the small model can still quote numbers no tool gave it.
 
 ## Run it (Windows)
 1. **CalculiX:** install [PrePoMax](https://prepomax.fs.um.si/) (it ships `ccx`) under Downloads or Program Files,
