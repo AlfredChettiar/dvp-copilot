@@ -7,43 +7,43 @@ Each request takes about 0.5 to 3 minutes on this PC, and longer as one conversa
 **New conversation** between the scenarios below.
 
 ## Tests
-- [ ] The test suite ends with "N passed" and no failures.
+- [x] The test suite ends with "N passed" and no failures.
 
 ## The page
-- [ ] With Ollama closed (quit it from the tray), reload the page: a red box says Ollama is not running and how
+- [x] With Ollama closed (quit it from the tray), reload the page: a red box says Ollama is not running and how
       to start it. Start Ollama, reload: the box is gone.
-- [ ] Three columns: Chat, Tool calls and Result; the sidebar has the model name, the retrieval switch,
+- [x] Three columns: Chat, Tool calls and Result; the sidebar has the model name, the retrieval switch,
       New conversation and five example buttons.
-- [ ] While the agent works, the Tool calls column shows each call as it happens.
+- [x] While the agent works, the Tool calls column shows each call as it happens.
 
 ## Scenario 1: passes
-- [ ] Press **Passes** ("Will the frame survive hard cornering?"). The answer names DVP-FR-03 and PASS,
+- [x] Press **Passes** ("Will the frame survive hard cornering?"). The answer names DVP-FR-03 and PASS,
       about 229.8 MPa against 236.7 MPa.
-- [ ] Tool calls: search_dvp, get_clause, (load_model), apply_load_case, (run_checks), solve. Open one: it shows
+- [x] Tool calls: search_dvp, get_clause, (load_model), apply_load_case, (run_checks), solve. Open one: it shows
       the arguments and the result.
-- [ ] Result: the PASS/FAIL table, and the frame plot coloured by von Mises on the deformed shape (dashed lines are
+- [x] Result: the PASS/FAIL table, and the frame plot coloured by von Mises on the deformed shape (dashed lines are
       the undeformed frame). The black dot marks the highest stress, in the seat rail, as the summary line above the table says.
 
 ## Scenario 2: needs an input
-- [ ] New conversation, then **Needs an input**. The agent asks for the rated luggage mass, and the page adds what
+- [x] New conversation, then **Needs an input**. The agent asks for the rated luggage mass, and the page adds what
       it expects: a number in kg between 0.5 and 50.
-- [ ] Type `five`: "Not accepted", with the reason, straight away (no agent run).
-- [ ] Type `the rated luggage mass is 5 kg`: DVP-FR-04 PASS (about 94 MPa, 3.1 mm).
+- [x] Type `five`: "Not accepted", with the reason, straight away (no agent run).
+- [x] Type `the rated luggage mass is 5 kg`: DVP-FR-04 PASS (about 94 MPa, 3.1 mm).
 
 ## Scenario 3: fails, then the fix passes
-- [ ] New conversation, then **Fails**. DVP-FR-05 FAIL: head displacement about 9.13 mm against 8.5 mm.
-- [ ] Then **Fix it** (top tube 38 mm x 3.2 mm). DVP-FR-05 PASS, about 8.20 mm. The Solve dropdown in the Result
+- [x] New conversation, then **Fails**. DVP-FR-05 FAIL: head displacement about 9.13 mm against 8.5 mm.
+- [x] Then **Fix it** (top tube 38 mm x 3.2 mm). DVP-FR-05 PASS, about 8.20 mm. The Solve dropdown in the Result
       column now lists both solves; switch between them and compare the plots.
 
 ## Scenario 4: out of scope
-- [ ] Press **Out of scope** (fatigue life). An immediate refusal, no tool calls, no verdict.
+- [x] Press **Out of scope** (fatigue life). An immediate refusal, no tool calls, no verdict.
 
 ## Files
-- [ ] In the Result column, open **Files**. The `.bdf` and `.hwascii` of a solve are in this folder's `results\`
+- [x] In the Result column, open **Files**. The `.bdf` and `.hwascii` of a solve are in this folder's `results\`
       and open in HyperView.
 
 ## README and recording
-- [ ] The README reads well, and its run steps match what you did.
+- [x] The README reads well, and its run steps match what you did.
 - [ ] Record a 60 to 90 second screen recording of scenarios 2 and 3 (Win+Alt+R with the Xbox Game Bar, or the
       Snipping Tool), speeding up the waits. Save it as `docs/img/demo.mp4` (or a GIF) and tell me; I will link it
       from the README before the `v0.1.0` tag.
