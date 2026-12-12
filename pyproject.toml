@@ -19,6 +19,7 @@ dependencies = [
   "mcp>=2",
   "streamlit",
   "matplotlib",
+  "scikit-learn",
 ]
 
 [project.scripts]

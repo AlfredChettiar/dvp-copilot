@@ -53,6 +53,14 @@ class ApplyLoadCaseArgs(BaseModel):
     material: str | None = Field(None, description="material name if the engineer asked for a different one")
 
 
+class SurrogateArgs(BaseModel):
+    clause_id: str = Field(description="the clause to screen against")
+    gauges: dict[str, Gauge] = Field(default_factory=dict, description="candidate tube sizes by group; mm. Only the "
+                                     "wall thickness is in the trained range; a changed OD is out of range")  # fmt: skip
+    inputs: dict[str, float] = Field(default_factory=dict, description="engineer inputs the clause needs, as for "
+                                     "apply_load_case")  # fmt: skip
+
+
 class NoArgs(BaseModel):
     pass
 
@@ -176,6 +184,11 @@ class Session:
         self.result = out
         return out
 
+    def surrogate_estimate(self, a: SurrogateArgs) -> dict:
+        from . import surrogate  # scikit-learn loads only when the agent screens
+
+        return surrogate.estimate(a.clause_id, a.gauges, a.inputs)
+
     def ask_engineer(self, a: AskEngineerArgs) -> dict:
         self.question = a.question
         return {"status": "question sent to the engineer; stop and wait"}
@@ -199,6 +212,9 @@ class Session:
                                 "gauge changes or a material change the engineer asked for.")),
             "run_checks": (NoArgs, "Run the deterministic pre-solve checks on the staged load case."),
             "solve": (NoArgs, "Run the checks, solve in CalculiX and evaluate PASS/FAIL against the clause."),
+            "surrogate_estimate": (SurrogateArgs, ("Quick estimate of a clause's acceptance values for candidate tube "
+                                   "wall thicknesses, with an uncertainty band and a trust grade. For 'what if' "
+                                   "screening only: never a verdict; confirm the chosen design with solve.")),
             "ask_engineer": (AskEngineerArgs, "Ask the engineer for missing or ambiguous information. Ends the turn."),
         }  # fmt: skip
         if not self.retrieval:

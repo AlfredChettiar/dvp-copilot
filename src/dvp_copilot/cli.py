@@ -93,8 +93,21 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--file", type=Path, help="requests file (default bench/requests.yaml)")
     c.add_argument("--out", type=Path, help="results folder (default bench/results)")
     sub.add_parser("bench-table", help="print the README results table")
+    s = sub.add_parser("surrogate-sample", help="solve Latin-hypercube samples per clause for the surrogate")
+    s.add_argument("--n", type=int, default=60, help="samples per clause")
+    sub.add_parser("surrogate-r2", help="leave-one-out R2 of the surrogate per clause and criterion")
     args = ap.parse_args(argv)
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # model answers use symbols like <=
+    if args.cmd in ("surrogate-sample", "surrogate-r2"):
+        from . import surrogate
+
+        if args.cmd == "surrogate-sample":
+            surrogate.sample(args.n)
+            surrogate.sample(20, seed=2, path=surrogate.CALIB)  # sets the band width only
+        for cid, crits in surrogate.loo_r2().items():
+            for crit, r2 in crits.items():
+                print(f"{cid}  {crit:40s} LOO R2 {r2:.4f}")
+        return 0
     if args.cmd in ("bench", "bench-table"):
         from . import bench
 

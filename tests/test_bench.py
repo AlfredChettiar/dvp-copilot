@@ -112,7 +112,7 @@ def test_mcp_server_runs_the_same_tools_and_writes_state(tmp_path, monkeypatch):
     monkeypatch.setenv("DVP_RETRIEVAL", "0")
     srv = importlib.reload(importlib.import_module("dvp_copilot.mcp_server"))
     names = {t.name for t in asyncio.run(srv.server.list_tools())}
-    assert "list_dvp" in names and "search_dvp" not in names
+    assert "list_dvp" in names and "search_dvp" not in names and "surrogate_estimate" in names
     out = json.loads(srv.apply_load_case("DVP-FR-05", gauges={"top": {"od": 38, "t": 3.2}}))
     assert out["status"] == "staged"
     assert json.loads(srv.solve())["overall"] == "PASS"

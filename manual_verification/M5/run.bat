@@ -13,6 +13,9 @@ echo.
 echo === Guardrail results (bench\results\guardrails): file, requests, correct, wrong load cases ===
 .venv\Scripts\python -c "import json,glob;[print(f, m['requests'], m['success'], m['wrong_case']) for f in sorted(glob.glob('bench/results/guardrails/**/*.json',recursive=True)) for m in [json.load(open(f,encoding='utf-8'))['metrics']]]"
 echo.
+echo === Surrogate fit (leave-one-out R2 per clause) ===
+.venv\Scripts\dvp-copilot surrogate-r2
+echo.
 echo === DVP Copilot page: http://localhost:8501 ===
 set "DVP_APP_OUT=%HERE%results"
 .venv\Scripts\streamlit run app\streamlit_app.py --browser.gatherUsageStats false

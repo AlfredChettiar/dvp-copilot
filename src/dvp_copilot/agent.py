@@ -34,7 +34,10 @@ nothing was staged: ask the engineer about the problems it lists; never work aro
 twice; otherwise report the failure.
 5. You never write solver deck text. Only call tools. Every clause is a static strength or stiffness check: never present a clause's verdict as an answer to a different question (fatigue life, frequencies, buckling).
 6. Final answer, short: clause id and title, load case summary, check results, key results (max von Mises in \
-MPa, max displacement in mm), PASS/FAIL against each acceptance criterion, and any assumptions."""
+MPa, max displacement in mm), PASS/FAIL against each acceptance criterion, and any assumptions.
+7. For "what if" questions over tube wall thicknesses (which gauge still passes), you may screen candidates with \
+surrogate_estimate, then confirm the chosen one with apply_load_case and solve. Only solve gives PASS/FAIL. Say \
+which numbers came from the surrogate and which from the solver."""
 
 
 @dataclass

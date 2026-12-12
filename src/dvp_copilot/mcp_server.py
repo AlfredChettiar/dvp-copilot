@@ -76,6 +76,16 @@ def ask_engineer(question: str) -> str:
     return call("ask_engineer", {"question": question})
 
 
+def surrogate_estimate(
+    clause_id: str, gauges: dict[str, Gauge] | None = None, inputs: dict[str, float] | None = None
+) -> str:
+    """gauges: candidate tube sizes by group, e.g. {"down": {"od": 32, "t": 2.4}} in mm (keep the OD; only the
+    wall thickness is in the trained range). inputs: engineer inputs the clause requires, as for apply_load_case."""
+    args = {"clause_id": clause_id, "inputs": inputs or {},
+            "gauges": {g: (v.model_dump() if isinstance(v, Gauge) else v) for g, v in (gauges or {}).items()}}  # fmt: skip
+    return call("surrogate_estimate", args)
+
+
 def search_dvp(query: str) -> str:
     return call("search_dvp", {"query": query})
 
@@ -84,7 +94,17 @@ def list_dvp() -> str:
     return call("list_dvp", {})
 
 
-for fn in (search_dvp, list_dvp, get_clause, load_model, apply_load_case, run_checks, solve, ask_engineer):
+for fn in (
+    search_dvp,
+    list_dvp,
+    get_clause,
+    load_model,
+    apply_load_case,
+    run_checks,
+    solve,
+    surrogate_estimate,
+    ask_engineer,
+):
     if fn.__name__ in DESC:  # retrieval off: list_dvp instead of search_dvp, as in the local arm
         server.add_tool(
             fn, name=fn.__name__, description=DESC[fn.__name__] + ("\n" + fn.__doc__ if fn.__doc__ else "")

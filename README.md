@@ -18,15 +18,29 @@ steps, but unsafe at writing a solver deck. So here the LLM only picks tools and
 builds the deck, checks it and judges the result.
 
 ## How it works
+![Architecture: the LLM plans; guardrails, checks, the solver and the verdict are deterministic code](docs/img/architecture.svg)
+
 - **Tools the agent can call:** `search_dvp` (BM25 over the clauses), `get_clause`, `load_model`,
   `apply_load_case` (only the clause's loads and constraints; the agent can add the inputs the clause asks for,
-  and tube or material changes the engineer asked for), `run_checks`, `solve`, `ask_engineer`.
+  and tube or material changes the engineer asked for), `run_checks`, `solve`, `surrogate_estimate`,
+  `ask_engineer`.
 - **Five checks before a result is trusted:** units in plausible ranges, the model restrained in all six
   rigid-body modes, no free nodes, mass within 2% of the model card, and reactions balancing the applied load
   within 0.5%.
 - **Guard rails in code, not in the prompt:** engineer inputs are parsed and range-checked ("5", "5 kg",
   "the rated luggage mass is 5 kg"), and requests for analyses no clause covers (fatigue life, modal, buckling,
   thermal, crash) are refused without a verdict.
+- **Plans checked against the engineer's words:** before anything is staged, the clause must match the request,
+  every engineer input must be a mass the engineer gave, stated loads that conflict with the clause and requested
+  tube or material changes missing from the plan block the solve, and the agent has to ask
+  ([what it changed](#with-guardrails-m5)).
+- **Surrogate to explore, solver to decide:** for "what if" questions over tube wall thicknesses the agent can
+  screen candidates with a Gaussian process fitted on 360 of the pipeline's own CalculiX solves (leave-one-out
+  R² 0.992 to 1.000; on 90 fresh solves, mean error 0.1 to 1.3% and the same side of the limit every time, with
+  calibrated bands holding 94% of them). It gives an estimate, a band and a trust grade, never a verdict; the
+  chosen design is always solved. This is the split used in the author's
+  frame weight-optimisation work, in miniature; see also the
+  [mesh-to-stress GNN surrogate](https://github.com/AlfredChettiar/3d-mesh-stress-gnn).
 - **Outputs:** every solve writes the CalculiX deck and ASCII results, plus a HyperMesh/HyperView pair: a complete
   SOL 101 `.bdf` (loads and constraints included) and `.hwascii` results.
 - **Checked against:** beam theory (cantilever tip deflection to 5 figures), an independent Python stiffness
@@ -76,14 +90,17 @@ had none either way. The three left are known gaps: a request naming two checks 
 has in a different direction, and a force in kgf.
 
 ## Status
-M0 to M4 are built and signed off; M5 guardrails are built and measured. See the [plan](docs/PLAN.md), the
+M0 to M5 are built and tested. M0 to M4 and the M5 guardrails are signed off; the surrogate waits for its manual
+check, then v1.0.0. See the [plan](docs/PLAN.md), the
 [progress log](docs/progress/README.md) and the [manual checks](manual_verification/README.md).
 
 ## Limits
 A beam model of a generic frame, linear static load cases only, six synthetic DVP clauses, a small local model on
 a CPU (2 to 4 minutes a request), and a benchmark of one run per cell on 52 requests written by the author. All DVP clauses and
 numbers in this repo are synthetic. The guardrails are pattern checks on the request text, not
-understanding: they miss the three held-out cases above, and anything phrased in ways they do not look for.
+understanding: they miss the three held-out cases above, and anything phrased in ways they do not look for. The
+surrogate covers wall thicknesses from 0.7x to 1.4x the model card with the outer diameters fixed; outside that it
+says so and the agent must solve. The benchmark was run before the surrogate tool was added.
 
 ## Run it (Windows)
 1. **CalculiX:** install [PrePoMax](https://prepomax.fs.um.si/) (it ships `ccx`) under Downloads or Program Files,
@@ -102,10 +119,14 @@ From the command line:
 .venv\Scripts\dvp-copilot ask "Will the frame survive hard cornering?"
 .venv\Scripts\dvp-copilot batch bench\m2_requests.yaml
 .venv\Scripts\python -m dvp_copilot.run_clause DVP-FR-05 --gauge top=38x3.2   # no LLM
+.venv\Scripts\dvp-copilot surrogate-r2        # surrogate fit quality; surrogate-sample refits it
+.venv\Scripts\dvp-copilot bench --arm local --only B05,B31   # benchmark requests; --arm claude needs the claude CLI
 .venv\Scripts\python -m pytest
 ```
 Each solve writes `runs/<run id>/<clause>.inp`, `.frd` and `.dat` (CalculiX ASCII), `.bdf` and `.hwascii`. In
 HyperView, load the `.bdf` as the model and the `.hwascii` as the results.
 
 ## Later
-Shell frame model, PSD fatigue, a GNN surrogate pre-screen, an asynchronous report mode.
+Shell frame model, PSD fatigue, the GNN stress-field surrogate as a pre-screen (different geometry type, so not
+in v1.0), surrogate features for outer diameters and materials, checks for the three known guardrail gaps, and an
+asynchronous report mode.

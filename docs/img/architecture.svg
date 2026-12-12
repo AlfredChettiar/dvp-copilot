@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 -26 1010 586" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#444"/>
+    </marker>
+    <style>
+      .box { stroke: #444; stroke-width: 1.2; rx: 8; }
+      .llm { fill: #e4deff; } .code { fill: #cce3fd; } .data { fill: #f0f0f0; } .gate { fill: #f9dca4; }
+      .out { fill: #caecc8; } .sur { fill: #fbd6e5; }
+      .h { font-weight: 600; font-size: 14px; } .s { fill: #333; font-size: 12px; } .k { font-size: 11px; fill: #555; }
+      .ln { stroke: #444; stroke-width: 1.4; fill: none; marker-end: url(#a); }
+      .dash { stroke-dasharray: 5 4; }
+    </style>
+  </defs>
+
+  <!-- engineer -->
+  <rect class="box data" x="20" y="40" width="150" height="70"/>
+  <text class="h" x="95" y="68" text-anchor="middle">Engineer</text>
+  <text class="s" x="95" y="88" text-anchor="middle">plain-English request</text>
+
+  <!-- agent -->
+  <rect class="box llm" x="230" y="20" width="300" height="110"/>
+  <text class="h" x="380" y="44" text-anchor="middle">Agent: the LLM plans</text>
+  <text class="s" x="380" y="66" text-anchor="middle">local qwen3:8b (Ollama) or Claude Code (MCP)</text>
+  <text class="s" x="380" y="86" text-anchor="middle">picks tools and arguments only;</text>
+  <text class="s" x="380" y="104" text-anchor="middle">never writes the solver deck</text>
+
+  <!-- DVP data -->
+  <rect class="box data" x="600" y="20" width="180" height="110"/>
+  <text class="h" x="690" y="44" text-anchor="middle">DVP clauses + model</text>
+  <text class="s" x="690" y="66" text-anchor="middle">search_dvp (BM25)</text>
+  <text class="s" x="690" y="84" text-anchor="middle">get_clause, load_model</text>
+  <text class="k" x="690" y="104" text-anchor="middle">6 synthetic clauses, frame beam</text>
+
+  <!-- surrogate -->
+  <rect class="box sur" x="820" y="20" width="160" height="110"/>
+  <text class="h" x="900" y="44" text-anchor="middle">Surrogate</text>
+  <text class="s" x="900" y="66" text-anchor="middle">Gaussian process on</text>
+  <text class="s" x="900" y="84" text-anchor="middle">360 CalculiX solves</text>
+  <text class="k" x="900" y="104" text-anchor="middle">screens "what if"; no verdict</text>
+
+  <path class="ln" d="M170,75 L228,75"/>
+  <path class="ln" d="M530,60 L598,60"/>
+  <path class="ln" d="M500,20 L500,-4 L900,-4 L900,18"/>
+  <text class="k" x="640" y="-8">surrogate_estimate (screening)</text>
+  <text class="k" x="545" y="52">reads</text>
+  <path class="ln dash" d="M260,130 C250,150 130,150 110,112"/>
+  <text class="k" x="140" y="160">ask_engineer: missing or conflicting info</text>
+
+  <!-- pipeline: deterministic code -->
+  <text class="h" x="130" y="214">Deterministic code: every step below is tested Python, not the model</text>
+  <path class="ln" d="M470,130 L470,180 L110,180 L110,236"/>
+  <text class="k" x="480" y="160">apply_load_case(clause, inputs, tube changes, material)</text>
+
+  <rect class="box gate" x="20" y="240" width="180" height="150"/>
+  <text class="h" x="110" y="264" text-anchor="middle">Guardrails</text>
+  <text class="s" x="110" y="286" text-anchor="middle">clause matches the request</text>
+  <text class="s" x="110" y="304" text-anchor="middle">inputs = masses the</text>
+  <text class="s" x="110" y="320" text-anchor="middle">engineer actually gave</text>
+  <text class="s" x="110" y="338" text-anchor="middle">no conflicting loads</text>
+  <text class="s" x="110" y="356" text-anchor="middle">asked-for changes present</text>
+  <text class="k" x="110" y="378" text-anchor="middle">blocked plan: agent must ask</text>
+
+  <rect class="box code" x="240" y="240" width="170" height="150"/>
+  <text class="h" x="325" y="264" text-anchor="middle">Load case</text>
+  <text class="s" x="325" y="286" text-anchor="middle">clause loads and</text>
+  <text class="s" x="325" y="304" text-anchor="middle">constraints as written</text>
+  <text class="s" x="325" y="328" text-anchor="middle">every value tagged</text>
+  <text class="s" x="325" y="346" text-anchor="middle">with its source</text>
+
+  <rect class="box code" x="450" y="240" width="170" height="150"/>
+  <text class="h" x="535" y="264" text-anchor="middle">Pre-solve checks</text>
+  <text class="s" x="535" y="286" text-anchor="middle">units in range</text>
+  <text class="s" x="535" y="304" text-anchor="middle">6 rigid-body modes held</text>
+  <text class="s" x="535" y="322" text-anchor="middle">no free nodes</text>
+  <text class="s" x="535" y="340" text-anchor="middle">mass within 2%</text>
+  <text class="k" x="535" y="378" text-anchor="middle">fail: not solved</text>
+
+  <rect class="box code" x="660" y="240" width="150" height="150"/>
+  <text class="h" x="735" y="264" text-anchor="middle">Solve</text>
+  <text class="s" x="735" y="286" text-anchor="middle">deck builder</text>
+  <text class="s" x="735" y="304" text-anchor="middle">(Jinja2 templates)</text>
+  <text class="s" x="735" y="328" text-anchor="middle">CalculiX ccx</text>
+  <text class="s" x="735" y="346" text-anchor="middle">load balance 0.5%</text>
+
+  <rect class="box out" x="850" y="240" width="130" height="150"/>
+  <text class="h" x="915" y="264" text-anchor="middle">Verdict</text>
+  <text class="s" x="915" y="286" text-anchor="middle">PASS / FAIL per</text>
+  <text class="s" x="915" y="304" text-anchor="middle">acceptance criterion</text>
+  <text class="s" x="915" y="328" text-anchor="middle">only from solve</text>
+
+  <path class="ln" d="M200,315 L238,315"/>
+  <path class="ln" d="M410,315 L448,315"/>
+  <path class="ln" d="M620,315 L658,315"/>
+  <path class="ln" d="M810,315 L848,315"/>
+
+  <!-- outputs -->
+  <rect class="box out" x="450" y="440" width="530" height="90"/>
+  <text class="h" x="715" y="466" text-anchor="middle">Answer and files</text>
+  <text class="s" x="715" y="488" text-anchor="middle">clause, load case, checks, max von Mises and displacement, PASS/FAIL, assumptions</text>
+  <text class="s" x="715" y="508" text-anchor="middle">CalculiX deck and results, HyperMesh .bdf and HyperView .hwascii, plot</text>
+  <path class="ln" d="M915,390 L915,438"/>
+  <path class="ln dash" d="M450,485 L4,485 L4,90 L18,90"/>
+  <text class="k" x="140" y="478">back to the engineer (Streamlit page or CLI)</text>
+</svg>
