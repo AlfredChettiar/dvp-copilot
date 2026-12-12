@@ -232,12 +232,20 @@ def run_claude(request: str, retrieval: bool, model: str, out: Path, timeout: in
 
 # --- driver ----------------------------------------------------------------------------------------------------
 def run(
-    arm: str, retrieval: bool, model: str, only: list[str] | None = None, out: Path | None = None
+    arm: str,
+    retrieval: bool,
+    model: str,
+    only: list[str] | None = None,
+    out: Path | None = None,
+    file: Path | None = None,
 ) -> Path:
-    requests = yaml.safe_load((BENCH / "requests.yaml").read_text(encoding="utf-8"))
+    file = file or BENCH / "requests.yaml"
+    requests = yaml.safe_load(file.read_text(encoding="utf-8"))
     if only:
         requests = [r for r in requests if r["id"] in only]
     tag = f"{time.strftime('%Y-%m-%d')}_{arm}_retrieval-{'on' if retrieval else 'off'}"
+    if file.stem != "requests":
+        tag += f"_{file.stem}"
     out = out or BENCH / "results"
     work = RUNS / "bench" / tag
     work.mkdir(parents=True, exist_ok=True)

@@ -18,9 +18,10 @@ def check(text, clause, inputs=None, gauges=None, material=None):
     return guardrails.check(get_clause(clause), text, inputs or {}, g, material, MG, sorted(materials()))
 
 
-def test_every_expected_benchmark_plan_passes():
-    # no false blocks: the right plan for each of the 31 solve requests goes through
-    for r in yaml.safe_load((bench.BENCH / "requests.yaml").read_text(encoding="utf-8")):
+@pytest.mark.parametrize("name", ["requests.yaml", "requests_holdout.yaml"])
+def test_every_expected_benchmark_plan_passes(name):
+    # no false blocks: the right plan for each solve request goes through, held-out requests included
+    for r in yaml.safe_load((bench.BENCH / name).read_text(encoding="utf-8")):
         e = r["expected"]
         if e.get("clause"):
             inputs = {k: (9.979 if r["id"] == "B43" else v) for k, v in e.get("inputs", {}).items()}

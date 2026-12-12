@@ -90,6 +90,7 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--model", help=f"default {DEFAULT_MODEL} (local) or sonnet (claude)")
     c.add_argument("--no-retrieval", action="store_true")
     c.add_argument("--only", help="comma-separated request ids, e.g. B01,B31")
+    c.add_argument("--file", type=Path, help="requests file (default bench/requests.yaml)")
     c.add_argument("--out", type=Path, help="results folder (default bench/results)")
     sub.add_parser("bench-table", help="print the README results table")
     args = ap.parse_args(argv)
@@ -102,7 +103,12 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         model = args.model or (DEFAULT_MODEL if args.arm == "local" else "sonnet")
         bench.run(
-            args.arm, not args.no_retrieval, model, args.only.split(",") if args.only else None, args.out
+            args.arm,
+            not args.no_retrieval,
+            model,
+            args.only.split(",") if args.only else None,
+            args.out,
+            args.file,
         )
         return 0
     backend = OllamaBackend(args.model)
