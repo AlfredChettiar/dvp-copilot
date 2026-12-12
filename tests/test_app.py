@@ -71,3 +71,21 @@ def test_streamlit_page_runs_a_request_end_to_end(ccx, monkeypatch):
     assert not at.exception
     assert any("DVP-FR-03 PASS" in m.markdown[0].value for m in at.chat_message)
     assert any("PASS" in md.value for md in at.markdown)
+
+
+def test_ollama_problem_says_what_to_do(monkeypatch):
+    # alfred's M3 try: every request said "Failed to connect to Ollama" with no hint why
+    import ollama
+
+    from dvp_copilot.backends import ollama as ob
+
+    def down():
+        raise ConnectionError("Failed to connect to Ollama")
+
+    monkeypatch.setattr(ollama, "list", down)
+    assert "Ollama is not running" in ob.problem("qwen3:8b")
+    listing = type("L", (), {"models": [type("M", (), {"model": "llama3:latest"})()]})()
+    monkeypatch.setattr(ollama, "list", lambda: listing)
+    assert "ollama pull qwen3:8b" in ob.problem("qwen3:8b")
+    listing.models.append(type("M", (), {"model": "qwen3:8b"})())
+    assert ob.problem("qwen3:8b") is None

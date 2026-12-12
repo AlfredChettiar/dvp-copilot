@@ -1,6 +1,7 @@
 # M3 manual check: the demo page
 
-Before you start: Ollama is running with `qwen3:8b`. Run `.\run.bat` in this folder. It runs the automated tests,
+Before you start: `run.bat` starts Ollama if it is not running, and warns if `qwen3:8b` is not installed. If the
+page shows a red box at the top, it says what to do (start Ollama, or `ollama pull qwen3:8b`). Run `.\run.bat` in this folder. It runs the automated tests,
 then starts the page at http://localhost:8501 (it opens in your browser; Ctrl+C in the terminal stops it).
 Each request takes about 0.5 to 3 minutes on this PC, and longer as one conversation grows, so press
 **New conversation** between the scenarios below.
@@ -9,6 +10,8 @@ Each request takes about 0.5 to 3 minutes on this PC, and longer as one conversa
 - [ ] The test suite ends with "N passed" and no failures.
 
 ## The page
+- [ ] With Ollama closed (quit it from the tray), reload the page: a red box says Ollama is not running and how
+      to start it. Start Ollama, reload: the box is gone.
 - [ ] Three columns: Chat, Tool calls and Result; the sidebar has the model name, the retrieval switch,
       New conversation and five example buttons.
 - [ ] While the agent works, the Tool calls column shows each call as it happens.

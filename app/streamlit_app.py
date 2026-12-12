@@ -12,7 +12,7 @@ from pathlib import Path
 import ollama
 import streamlit as st
 
-from dvp_copilot.backends.ollama import DEFAULT_MODEL, OllamaBackend
+from dvp_copilot.backends.ollama import DEFAULT_MODEL, OllamaBackend, problem
 from dvp_copilot.plot import frame_figure
 from dvp_copilot.run_clause import RUNS
 from dvp_copilot.ui import Conversation
@@ -45,6 +45,9 @@ conv: Conversation = st.session_state.conv
 conv.backend = OllamaBackend(model)
 conv.retrieval = conv.session.retrieval = retrieval
 
+if issue := problem(model):
+    st.error(issue)
+
 chat_col, trace_col, result_col = st.columns([1.1, 0.9, 1.4], gap="medium")
 
 with chat_col:
@@ -69,7 +72,7 @@ with trace_col:
             try:
                 res = conv.send(text, on_tool=show)
             except (ConnectionError, ollama.ResponseError) as e:  # Ollama not running or model not pulled
-                conv.chat.append({"role": "assistant", "content": f"Could not reach the model: {e}"})
+                conv.chat.append({"role": "assistant", "content": f"Could not reach the model: {e}. {problem(model) or ''}"})
                 res = None
             status.update(label=f"Done: {res.stop_reason}" if res else "Stopped", state="complete")
         st.rerun()
