@@ -21,9 +21,12 @@
       <p>Ask for a durability check in plain English. A local LLM plans the work; tested tools build the CalculiX deck, check it, solve it and judge it against the design verification plan.</p>
     </div>
   </div>
+  <div class="top-actions">
+  <button type="button" id="guide-open" class="guide-btn">What it can check</button>
   <div class="mode" role="radiogroup" aria-label="Agent mode">
     <button role="radio" data-mode="replay" aria-checked="true">Replay</button>
     <button role="radio" data-mode="live" aria-checked="false">Live <span id="model-name">qwen3:8b</span></button>
+  </div>
   </div>
 </header>
 
@@ -71,15 +74,18 @@
   </section>
 
   <section class="chat" aria-label="Agent">
-    <div class="scenarios" id="scenarios" aria-label="Example requests"></div>
+    <details class="examples" id="examples">
+      <summary>Example requests <span>Five ready-made requests that show what the agent does</span></summary>
+      <div id="scenarios"></div>
+    </details>
     <div class="log" id="log" aria-live="polite">
       <div class="empty" id="empty">
-        <h2>Pick an example or type a request</h2>
-        <p>Each step the agent takes shows up here as it happens. When it finishes you get a summary of the load case, the model checks and the PASS or FAIL verdict, and the results open in the viewer on the left.</p>
+        <h2>Type a request, or open Example requests above</h2>
+        <p>See <button type="button" class="link" data-guide>What it can check</button> for the six DVP checks, what you can change and what is out of scope. Each step the agent takes shows up here as it happens. When it finishes you get a summary of the load case, the model checks and the PASS or FAIL verdict, and the results open in the viewer on the left.</p>
       </div>
     </div>
     <form class="composer" id="composer">
-      <textarea id="input" rows="2" placeholder="Pick an example above. Switch to Live to type your own request." readonly></textarea>
+      <textarea id="input" rows="2" placeholder="Open Example requests above. Switch to Live to type your own request." readonly></textarea>
       <div class="composer-row">
         <button type="button" id="new" class="ghost">New conversation</button>
         <button type="submit" id="send">Send</button>
@@ -87,6 +93,13 @@
     </form>
   </section>
 </main>
+<dialog id="guide" aria-labelledby="guide-title">
+  <div class="guide-head">
+    <h2 id="guide-title">What DVP Copilot can check</h2>
+    <button type="button" id="guide-close" aria-label="Close">Close</button>
+  </div>
+  <div id="guide-body"></div>
+</dialog>
 <script type="module" src="/static/app.js"></script>
 </body>
 </html>

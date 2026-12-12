@@ -84,3 +84,14 @@ def test_server_streams_a_replay_run(ccx, tmp_path, monkeypatch):
     events = [json.loads(x) for x in lines]
     tools = [e["tool"] for e in events if e["type"] == "tool"]
     assert tools[-1] == "solve" and events[-1]["summary"]["results"]["overall"] == "FAIL"
+
+
+def test_guide_lists_every_clause_and_the_limits():
+    g = web.guide()
+    by_id = {c["id"]: c for c in g["clauses"]}
+    assert len(by_id) == 6 and all(c["acceptance"] for c in by_id.values())
+    assert by_id["DVP-FR-04"]["inputs"] == ["Rated luggage mass, 0.5 to 50 kg"]
+    assert by_id["DVP-FR-05"]["acceptance"] == ["HEAD y displacement <= 8.5 mm"]
+    assert by_id["DVP-FR-01"]["acceptance"] == ["max von Mises <= yield / 1.5 (236.7 MPa)"]  # 355 / 1.5
+    assert "fatigue life" in g["unsupported"] and "top" in g["model"]["groups"]
+    assert all(d["about"] for d in web.DEMOS.values())

@@ -5,9 +5,18 @@ http://localhost:8600. Use a desktop browser window at least 1280 px wide.
 
 ## Run output
 - [ ] Tests: all pass.
-- [ ] The browser opens on DVP Copilot: the grey baseline frame on the left, five example buttons on the right.
+- [ ] The browser opens on DVP Copilot: the grey baseline frame on the left, and on the right a closed
+      **Example requests** panel.
 
-## Replay mode (the default; no Ollama needed)
+## Guide and examples
+- [ ] **What it can check** (top right) opens a guide: the six clauses with their pass limits (236.7 MPa is
+      355 / 1.5; 284.0 is 355 / 1.25), the input DVP-FR-04 needs, the tube sizes and materials you can change, and
+      what it will not do (fatigue, modal, buckling, thermal, crash; no invented loads; no other geometry).
+      Close, Esc or a click outside closes it.
+- [ ] Open **Example requests**: each of the five says what it shows and the request it sends. Clicking one closes
+      the panel and runs it.
+
+## Replay mode (the default; no Ollama needed; run each from Example requests)
 - [ ] **Passes:** the request types itself, then the steps appear one by one with a spinner while "the model is
       planning". It ends with a green PASS card for DVP-FR-03 (229.8 MPa, 97% of the 236.7 MPa limit), and the
       frame grows into a von Mises contour with three hotspot labels. Hand check: 236.7 = 355 / 1.5.
