@@ -92,3 +92,11 @@ def test_tools_without_user_text_are_unchecked(tmp_path):
     # direct tool use (tests, run_clause) has no engineer text to check against
     s = Session(out_dir=tmp_path)
     assert s.call("apply_load_case", {"clause_id": "DVP-FR-03"})["status"] == "staged"
+
+
+def test_restating_the_clause_material_is_not_a_change():
+    # regression: qwen3 passes the clause's own material explicitly; that was blocked as "not what the engineer asked"
+    v = check(
+        "Run DVP-FR-01 on the baseline frame.", "DVP-FR-01", material=get_clause("DVP-FR-01").material_ref
+    )
+    assert v.ok, v.problems

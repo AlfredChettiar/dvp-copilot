@@ -134,7 +134,9 @@ def check(
             plan["gauges"][group] = {"value": g.model_dump(), "source": "engineer"}
         else:
             problems.append(f"{group} tube {g.od:g} x {g.t:g} mm is not a size the engineer gave; ask for it")
-    if material:
+    if material == clause.material_ref:
+        plan["material"] = {"value": material, "source": "clause (unchanged)"}
+    elif material:
         words = re.sub(r"generic_|_steel|_", " ", material).split()
         if material.lower() in text or all(w in text.replace("-", "") for w in words):
             plan["material"] = {"value": material, "source": "engineer"}
