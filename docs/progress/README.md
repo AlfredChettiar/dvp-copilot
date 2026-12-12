@@ -13,4 +13,4 @@ manual checklist. The next milestone does not start before both.
 | [M2: agent on a local model](M2.md) | **Done** | Pass (72 tests; live batch 10/10) | Signed off by alfred, 09/12/2026 |
 | [M3: demoable MVP](M3.md) | **Done** | Pass (78) | Signed off by alfred, 12/12/2026 |
 | [M4: benchmark and Claude arm](M4.md) | **Done** | Pass (91) | Signed off by alfred, 12/12/2026 |
-| [M5: guardrails, surrogate tie-in and polish](M5.md) | Guardrails signed off; surrogate built, waiting for manual check | Pass (118) | Guardrails signed off by alfred, 13/12/2026 |
+| [M5: guardrails, surrogate tie-in and polish](M5.md) | **Done** | Pass (118) | Signed off by alfred, 13/12/2026; tagged v1.0.0 |

@@ -3,7 +3,7 @@
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and the project uses [Semantic Versioning](https://semver.org/).
 
-## [1.0.0] - unreleased
+## [1.0.0] - 2026-12-13
 
 ### Added
 - **M4 benchmark:** 52 synthetic requests in five kinds, graded in code against solved expected load cases; a Claude

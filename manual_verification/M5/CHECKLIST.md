@@ -29,20 +29,20 @@ Guardrails signed off by alfred on: 13/12/2026
 Run `run.bat` again. It also prints the surrogate fit quality, then opens the page.
 
 ## Run output
-- [ ] Tests: all pass.
-- [ ] The surrogate lines show a leave-one-out R² above 0.99 for every clause.
+- [x] Tests: all pass.
+- [x] The surrogate lines show a leave-one-out R² above 0.99 for every clause.
 
 ## In the app
-- [ ] `Which down tube wall, 1.4, 1.6 or 2.0 mm (keep the 32 mm OD), is the thinnest that still passes DVP-FR-02?`:
+- [x] `Which down tube wall, 1.4, 1.6 or 2.0 mm (keep the 32 mm OD), is the thinnest that still passes DVP-FR-02?`:
       the tool calls show `surrogate_estimate` for the candidates, then `apply_load_case` and `solve` for the one it
       picks. The answer says which numbers are estimates and which come from the solver. (The local model often
       stops after the estimates: then the answer must start "No verdict". It may
       instead ask you to confirm a size, or skip the surrogate and solve directly; both are safe.)
-- [ ] The answer's PASS/FAIL comes from the solve, never from the estimate.
+- [x] The answer's PASS/FAIL comes from the solve, never from the estimate.
 
 ## Docs
-- [ ] README: the architecture diagram shows, and "what, why, how, results, limits, how to run" read well.
-- [ ] `docs/progress/M5.md`, the Surrogate section, matches `data/surrogate/validation.json`.
-- [ ] `CHANGELOG.md` has the 1.0.0 entry.
+- [x] README: the architecture diagram shows, and "what, why, how, results, limits, how to run" read well.
+- [x] `docs/progress/M5.md`, the Surrogate section, matches `data/surrogate/validation.json`.
+- [x] `CHANGELOG.md` has the 1.0.0 entry.
 
-Signed off by alfred on: ____________
+Signed off by alfred on: 13/12/2026

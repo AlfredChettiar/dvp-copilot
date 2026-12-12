@@ -90,8 +90,7 @@ had none either way. The three left are known gaps: a request naming two checks 
 has in a different direction, and a force in kgf.
 
 ## Status
-M0 to M5 are built and tested. M0 to M4 and the M5 guardrails are signed off; the surrogate waits for its manual
-check, then v1.0.0. See the [plan](docs/PLAN.md), the
+v1.0.0: milestones M0 to M5 are built, tested and signed off. See the [plan](docs/PLAN.md), the
 [progress log](docs/progress/README.md) and the [manual checks](manual_verification/README.md).
 
 ## Limits
