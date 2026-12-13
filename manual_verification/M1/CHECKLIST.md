@@ -37,6 +37,6 @@ and the cantilever. Each run gets its own folder in `results\`, named `<clause>_
 
 ## Deck review
 - [x] In one `<clause>.inp`, `*BOUNDARY` and `*CLOAD` match the clause YAML in `data\dvp\`.
-- [x] No Royal Enfield names, numbers or drawings anywhere in `data\` or `models\`.
+- [x] No company names, numbers or drawings anywhere in `data\` or `models\`.
 
 Signed off by alfred on: 07/12/2026
