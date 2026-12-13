@@ -195,6 +195,7 @@ def summary(conv: Conversation, res) -> dict:
         "component": clause.component,
         "intent": clause.intent,
     }
+    base = load_model().gauges
     out["load_case"] = {
         "loads": [
             f"{ld.set}: {ld.magnitude:g} {ld.unit} along {ld.direction}" if ld.kind == "force"
@@ -204,7 +205,9 @@ def summary(conv: Conversation, res) -> dict:
         ],
         "constraints": [f"{c.set}: DOF {''.join(str(d) for d in c.dofs)}" for c in spec.constraints],
         "material": spec.material,
-        "gauges": {g: f"{v.od:g} x {v.t:g} mm" for g, v in spec.gauges.items()},
+        # only real changes: the model sometimes restates baseline sizes
+        "gauges": {g: f"{v.od:g} x {v.t:g} mm" for g, v in spec.gauges.items()
+                   if (v.od, v.t) != (base[g].od, base[g].t) if g in base},
     }  # fmt: skip
     out["checks"] = r.get("checks", [])
     if r.get("status") == "solved":

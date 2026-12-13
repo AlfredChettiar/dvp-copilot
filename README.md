@@ -7,9 +7,10 @@ It runs on a local model through Ollama, with no API key.
 
 ![DVP Copilot demo app: an agent runs CalculiX checks from plain-English requests, with a 3D results viewer and a step-by-step chat](docs/img/demo_web.gif)
 
-*141 s, recorded from the demo app in Replay mode: the model's turns are scripted, the tools and CalculiX solves are
-real. [Full-quality MP4](docs/img/demo_web.mp4). It shows a pass, the 3D post-processing, a fail and its fix, a
-missing input and an out-of-scope refusal.*
+*144 s, recorded from the demo app in Live mode: each request is typed in plain English, the local model
+(qwen3:8b on Ollama) plans every step, and the tools and CalculiX solves are real. The model's waits are fast-forwarded
+and labelled with the real time. [Full-quality MP4](docs/img/demo_web.mp4). It shows a pass, the 3D
+post-processing, a fail and its fix, a missing input and an out-of-scope refusal.*
 
 The earlier test-UI video, with the local model running live: [demo.mp4](docs/img/demo.mp4). How both are made:
 [tools/demo](tools/demo/README.md).

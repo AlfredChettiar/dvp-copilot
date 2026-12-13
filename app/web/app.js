@@ -5,6 +5,9 @@ import { RoomEnvironment } from "/static/vendor/RoomEnvironment.js";
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+// the model's replies use a little Markdown: bold, inline code, bullets and line breaks
+const md = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "<code>$1</code>")
+  .replace(/^\s*[-*] (.*)$/gm, "• $1").replace(/^#+ /gm, "").replace(/\n/g, "<br>");
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // ---------------------------------------------------------------- viewer
@@ -449,7 +452,7 @@ async function send(text) {
       thinking?.remove();
       run.querySelector(".run-head span").textContent = ol.children.length ? `Agent finished: ${ol.children.length} steps` : "Answered without tools";
       if (!ol.children.length) ol.remove();
-      const msg = add(esc(ev.reply), `msg bot${ev.question ? " ask" : ""}`);
+      const msg = add(md(ev.reply), `msg bot${ev.question ? " ask" : ""}`);
       const card = cardHtml(ev.summary, ev.reply);
       if (card) add(card, "card");
       if (ev.field) loadField(ev.field, ev.summary);

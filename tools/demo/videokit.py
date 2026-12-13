@@ -87,7 +87,7 @@ def cam_for(b, pad=40, min_w=560):
     """A 16:9 camera rect around box b (CSS px), kept inside the page."""
     x, y, w, h = b[0] - pad, b[1] - pad, b[2] + 2 * pad, b[3] + 2 * pad
     h *= 1.25  # room below the box for the caption
-    w = max(w, min_w, h * 16 / 9)
+    w = min(max(w, min_w, h * 16 / 9), CSS_W)  # never wider than the page: no black bands
     h = w * 9 / 16
     cx, cy = b[0] + b[2] / 2, b[1] + b[3] / 2
     x = min(max(cx - w / 2, 0), CSS_W - w)
@@ -108,7 +108,17 @@ CURSOR = [(0, 0), (0, 34), (9, 26), (15, 40), (21, 37), (15, 24), (27, 24)]
 
 
 def render(
-    name, cam, cursor=None, hl=None, hl_a=0.0, caption=None, badge=None, ripple=None, fade_from=None, fade=0.0
+    name,
+    cam,
+    cursor=None,
+    hl=None,
+    hl_a=0.0,
+    caption=None,
+    badge=None,
+    ripple=None,
+    fade_from=None,
+    fade=0.0,
+    avoid=(),
 ):
     src = shot(name)
     s = src.width / CSS_W
@@ -140,23 +150,40 @@ def render(
         pts = [(p[0] + x * 1.15, p[1] + y * 1.15) for x, y in CURSOR]
         d.polygon([(x + 3, y + 3) for x, y in pts], fill=(0, 0, 0, 90))
         d.polygon(pts, fill=(255, 255, 255, 255), outline=(17, 17, 17, 255), width=2)
-    if badge:
-        tw = d.textlength(badge, font=F_BADGE)
-        d.rounded_rectangle([OW - tw - 90, 30, OW - 30, 92], 31, fill=(17, 24, 39, 230))
-        d.ellipse([OW - tw - 70, 50, OW - tw - 48, 72], fill=ACCENT + (255,))
-        d.text((OW - tw - 38, 44), badge, font=F_BADGE, fill=(255, 255, 255))
+    by = 30  # badge top; it drops below a caption that sits at the top
     if caption:
         title, sub = caption
         lines = wrap(sub, F_CAP, 1500)
         h = 70 + 44 * len(lines)
-        # the caption moves to the top when the cursor works near the bottom, so it never hides the click
-        top = 40 if cursor is not None and to_out(cursor, cam)[1] > OH - h - 90 else OH - h - 50
+        # bottom by default; top when that hides less of the cursor, the highlight or the area being worked on
+        keep = [box_out(b, cam) for b in [*avoid, hl] if b]
+        if cursor is not None:
+            p = to_out(cursor, cam)
+            keep.append((p[0] - 30, p[1] - 30, p[0] + 60, p[1] + 70))
+
+        def hidden(top):
+            return sum(max(0, min(r[3], top + h) - max(r[1], top)) * max(0, min(r[2], OW - 110) - max(r[0], 110))
+                       for r in keep)  # fmt: skip
+
+        top = min([OH - h - 50, 40], key=hidden)
+        if TOP.get(caption):  # once a caption has moved up it stays up: no jumping back and forth
+            top = 40
+        TOP[caption] = top == 40
+        by = top + h + 16 if top == 40 else 30
         d.rounded_rectangle([110, top, OW - 110, top + h], 22, fill=(17, 24, 39, 236))
         d.rectangle([110, top, 122, top + h], fill=ACCENT + (255,))
         d.text((156, top + 22), title, font=F_CAP_B, fill=ACCENT)
         for i, ln in enumerate(lines):
             d.text((156, top + 72 + 44 * i), ln, font=F_CAP, fill=(241, 245, 249))
+    if badge:
+        tw = d.textlength(badge, font=F_BADGE)
+        d.rounded_rectangle([OW - tw - 90, by, OW - 30, by + 62], 31, fill=(17, 24, 39, 230))
+        d.ellipse([OW - tw - 70, by + 20, OW - tw - 48, by + 42], fill=ACCENT + (255,))
+        d.text((OW - tw - 38, by + 14), badge, font=F_BADGE, fill=(255, 255, 255))
     return img
+
+
+TOP: dict = {}  # caption -> it has been drawn at the top
 
 
 def wrap(text, f, width):
@@ -176,6 +203,7 @@ class Video:
     def __init__(self):
         self.frames: list[Image.Image] = []
         self.cam, self.cursor, self.caption, self.name = FULL, (720.0, 450.0), None, order[0]["name"]
+        self.avoid = ()  # boxes (CSS px) the captions keep clear of, e.g. the chat box while typing
         self.writer = None
         self.n = 0
         if not PREVIEW:
@@ -207,6 +235,7 @@ class Video:
                 1.0 if hl else 0,
                 self.caption,
                 badge,
+                avoid=self.avoid,
             ),
             int(secs * FPS),
         )
@@ -223,6 +252,7 @@ class Video:
                     ease(i / k),
                     self.caption,
                     badge,
+                    avoid=self.avoid,
                 )
             )
         self.hold(max(secs - 0.8, 0.1), hl, badge)
@@ -236,6 +266,7 @@ class Video:
                     1 - ease(i / k),
                     self.caption,
                     badge,
+                    avoid=self.avoid,
                 )
             )
 
@@ -245,14 +276,16 @@ class Video:
             t = ease((i + 1) / k)
             arc = math.sin(t * math.pi) * 30
             self.cursor = (a[0] + (to[0] - a[0]) * t, a[1] + (to[1] - a[1]) * t - arc)
-            self.emit(render(self.name, self.cam, self.cursor, caption=self.caption))
+            self.emit(render(self.name, self.cam, self.cursor, caption=self.caption, avoid=self.avoid))
         self.cursor = to
 
     def click(self, then=None):
         k = int(0.45 * FPS)
         for i in range(k):
             name = then if (then and i > k // 3) else self.name
-            self.emit(render(name, self.cam, self.cursor, caption=self.caption, ripple=i / k))
+            self.emit(
+                render(name, self.cam, self.cursor, caption=self.caption, ripple=i / k, avoid=self.avoid)
+            )
         if then:
             self.name = then
 
@@ -261,7 +294,13 @@ class Video:
         for i in range(k):
             self.emit(
                 render(
-                    name, self.cam, self.cursor, caption=self.caption, fade_from=self.name, fade=(i + 1) / k
+                    name,
+                    self.cam,
+                    self.cursor,
+                    caption=self.caption,
+                    fade_from=self.name,
+                    fade=(i + 1) / k,
+                    avoid=self.avoid,
                 )
             )
         self.name = name
@@ -271,7 +310,7 @@ class Video:
         cur = None if hide_cursor else self.cursor
         for i in range(k):
             self.cam = lerp(a, cam, ease((i + 1) / k))
-            self.emit(render(self.name, self.cam, cur, caption=self.caption))
+            self.emit(render(self.name, self.cam, cur, caption=self.caption, avoid=self.avoid))
         self.cam = cam
 
     def type(self, prefix, secs):
@@ -279,7 +318,7 @@ class Video:
         per = max(int(secs * FPS / max(len(names), 1)), 2)
         for n in names:
             self.name = n
-            self.emit(render(n, self.cam, self.cursor, caption=self.caption), per)
+            self.emit(render(n, self.cam, self.cursor, caption=self.caption, avoid=self.avoid), per)
 
     def play(self, prefix, secs, hl=None, badge=None, cursor=False):
         """Play the captured states whose name starts with prefix (a burst of frames) evenly over secs."""
@@ -288,7 +327,9 @@ class Video:
         for i in range(k):
             self.name = names[min(int(i / k * len(names)), len(names) - 1)]
             cur = self.cursor if cursor and self.cam == FULL else None
-            self.emit(render(self.name, self.cam, cur, hl, 1.0 if hl else 0, self.caption, badge))
+            self.emit(
+                render(self.name, self.cam, cur, hl, 1.0 if hl else 0, self.caption, badge, avoid=self.avoid)
+            )
 
     def timelapse(self, prefix, final, secs, waited, hl=None, label="Local model on a laptop CPU"):
         names = [s["name"] for s in order if s["name"].startswith(prefix + "_wait")] or [self.name]
@@ -308,6 +349,7 @@ class Video:
                     1.0 if hl else 0,
                     self.caption,
                     badge,
+                    avoid=self.avoid,
                 )
             )
         self.go(final)
