@@ -1,6 +1,7 @@
 // DVP Copilot demo page: 3D results viewer (left) and the agent's live steps and summary (right).
 import * as THREE from "three";
 import { OrbitControls } from "/static/vendor/OrbitControls.js";
+import { RoomEnvironment } from "/static/vendor/RoomEnvironment.js";
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -9,21 +10,49 @@ const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 // ---------------------------------------------------------------- viewer
 const host = $("canvas-host");
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
-renderer.setPixelRatio(devicePixelRatio);
+renderer.setPixelRatio(Math.max(devicePixelRatio, 1.5)); // supersample on 1x screens, on top of MSAA
+renderer.toneMapping = THREE.NeutralToneMapping; // keeps the contour hues true
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 host.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture; // studio reflections
 const camera = new THREE.PerspectiveCamera(32, 1, 1, 50000);
 camera.up.set(0, 0, 1); // model axes: x forward, y left, z up
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
-scene.add(new THREE.HemisphereLight(0xffffff, 0x445566, 1.6));
-const sun = new THREE.DirectionalLight(0xffffff, 1.6);
-sun.position.set(1, -1.5, 2);
-scene.add(sun);
+scene.add(new THREE.HemisphereLight(0xffffff, 0xdfe4ea, 0.5));
+const sun = new THREE.DirectionalLight(0xffffff, 1.4);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.radius = 6;
+sun.shadow.bias = -0.0005;
+scene.add(sun, sun.target);
+// a floor that only shows the frame's soft shadow and a faint reflection
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShadowMaterial({ opacity: 0.16 }));
+floor.receiveShadow = true;
+const mirror = new THREE.Group(); // the frame upside down under a fading floor: a cheap reflection
+const BG = 0xf6f7f9; // matches .viewer's background
+const fade = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: BG, transparent: true, opacity: 0.88, toneMapped: false }));
+mirror.scale.z = -1;
+scene.add(floor, mirror, fade);
+
+// put the floor just under the frame and aim the sun's shadow at it
+function stage(f) {
+  const z = f.nodes.map((p) => p[2]), box = new THREE.Box3().setFromArray(f.nodes.flat());
+  const c = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3()).length();
+  floorZ = Math.min(...z) - 0.12 * size;
+  mirror.position.z = 2 * floorZ;
+  for (const [m, dz] of [[floor, 1], [fade, 0]]) { m.position.set(c.x, c.y, floorZ + dz); m.scale.setScalar(size * 8); }
+  sun.position.set(c.x - 0.25 * size, c.y - 0.45 * size, c.z + 1.4 * size);
+  sun.target.position.copy(c).setZ(floorZ);
+  Object.assign(sun.shadow.camera, { left: -size, right: size, top: size, bottom: -size, near: 1, far: 4 * size });
+  sun.shadow.camera.updateProjectionMatrix();
+}
 
 const BANDS = 9; // banded contour, like a post-processor's default legend
 const RAINBOW = ["#1f3fd1", "#1a7fe6", "#19b8e0", "#1fc98f", "#5fd33a", "#c3dd25", "#f2d21b", "#f59a17", "#e33a1c"];
-const NEUTRAL = new THREE.Color("#B9C3CF"), DIMMED = new THREE.Color("#7C8796");
+const NEUTRAL = new THREE.Color("#A9B4C2"), DIMMED = new THREE.Color("#D3D8DE");
 const CONTOURS = {
   vm: { name: "von Mises stress", unit: "MPa", element: true },
   umag: { name: "Displacement magnitude", unit: "mm" },
@@ -34,6 +63,7 @@ const CONTOURS = {
 const GROUP = { head: "steering head", top: "top tube", down: "down tube", cradle: "cradle rail",
   seat_rail: "seat rail", seat_stay: "seat stay", cross: "cross tube" };
 
+let joints = null, floorZ = 0;
 let frame = null, field = null, tubes = [], extras = new THREE.Group(), undeformed = null, picked = -1;
 const view = { contour: "vm", scale: 0, autoScale: 1, hot: 3, thr: 0, anim: false, phase: 0 };
 scene.add(extras);
@@ -42,6 +72,7 @@ function resize() {
   const { clientWidth: w, clientHeight: h } = host;
   renderer.setSize(w, h);
   camera.aspect = w / h;
+  camera.setViewOffset(w, h, 0, ($("dock")?.offsetHeight ?? 0) / 2, w, h); // centre the model in the space above the dock
   camera.updateProjectionMatrix();
 }
 new ResizeObserver(resize).observe(host);
@@ -49,19 +80,37 @@ new ResizeObserver(resize).observe(host);
 function buildFrame(f) {
   tubes.forEach((m) => { scene.remove(m); m.geometry.dispose(); m.material.dispose(); });
   if (undeformed) scene.remove(undeformed);
+  if (joints) { scene.remove(joints); joints.geometry.dispose(); }
+  mirror.clear();
+  const PAINT = { roughness: .32, metalness: .05, clearcoat: .8, clearcoatRoughness: .12 }; // clear-coated steel
+  const ghostPaint = new THREE.MeshPhysicalMaterial({ ...PAINT, vertexColors: true, side: THREE.DoubleSide }); // the mirror flips faces
   tubes = f.elements.map(([a, b], i) => {
     const [od] = f.gauges[f.groups[i]];
-    const geo = new THREE.CylinderGeometry(od / 2, od / 2, 1, 14, 1, true);
+    const geo = new THREE.CylinderGeometry(od / 2, od / 2, 1, 40, 1, true); // 40 sides: round in close-ups
     geo.setAttribute("color", new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count * 3), 3));
-    const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .55, metalness: .1, transparent: true }));
+    const mesh = new THREE.Mesh(geo, new THREE.MeshPhysicalMaterial({ ...PAINT, vertexColors: true, transparent: true }));
+    mesh.castShadow = true;
     mesh.userData = { i, a, b };
     scene.add(mesh);
+    const ghost = new THREE.Mesh(geo, ghostPaint); // the reflection shares geometry, so it shares the colours too
+    ghost.userData.of = mesh;
+    mirror.add(ghost);
     return mesh;
   });
+  // a ball at every node rounds off the tube joints
+  const r = new Array(f.nodes.length).fill(0);
+  f.elements.forEach(([a, b], i) => { const od = f.gauges[f.groups[i]][0]; r[a] = Math.max(r[a], od / 2); r[b] = Math.max(r[b], od / 2); });
+  joints = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 32, 16), new THREE.MeshPhysicalMaterial(PAINT), f.nodes.length);
+  const adj = f.nodes.map(() => []);
+  f.elements.forEach(([a, b], i) => { adj[a].push(i); adj[b].push(i); });
+  joints.userData = { r, adj };
+  joints.castShadow = true;
+  for (let n = 0; n < f.nodes.length; n++) joints.setColorAt(n, NEUTRAL);
+  scene.add(joints);
   const pts = f.elements.flatMap(([a, b]) => [...f.nodes[a], ...f.nodes[b]]);
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3));
-  undeformed = new THREE.LineSegments(g, new THREE.LineDashedMaterial({ color: 0xffffff, dashSize: 14, gapSize: 9, transparent: true, opacity: .7 }));
+  undeformed = new THREE.LineSegments(g, new THREE.LineDashedMaterial({ color: 0x5b6676, dashSize: 14, gapSize: 9, transparent: true, opacity: .6 }));
   undeformed.computeLineDistances();
   undeformed.visible = false;
   scene.add(undeformed);
@@ -83,6 +132,13 @@ function place(s) {
     m.scale.set(1, len, 1);
     m.quaternion.setFromUnitVectors(Y, _d.normalize());
   }
+  const { r } = joints.userData, M = new THREE.Matrix4(), q = new THREE.Quaternion();
+  for (let n = 0; n < r.length; n++) {
+    _a.set(...pos(n, s));
+    joints.setMatrixAt(n, M.compose(_a, q, _b.setScalar(r[n] || 0.001)));
+  }
+  joints.instanceMatrix.needsUpdate = true;
+  for (const g of mirror.children) { const m = g.userData.of; g.position.copy(m.position); g.quaternion.copy(m.quaternion); g.scale.copy(m.scale); }
 }
 
 // result values: per node (displacements) or per element (stress)
@@ -119,9 +175,21 @@ function colour(mix = 1) {
       col.setXYZ(k, out.r, out.g, out.b);
     }
     col.needsUpdate = true;
-    m.material.opacity = below ? .3 : 1;
+    m.material.opacity = below ? .35 : 1;
     m.material.emissive.set(i === picked ? 0x554400 : 0x000000);
   }
+  // each joint takes the colour of its most loaded tube, or its own nodal value
+  const { adj } = joints.userData;
+  for (let n = 0; n < adj.length; n++) {
+    let target = NEUTRAL;
+    if (field && adj[n].length) {
+      const top = adj[n].reduce((p, q) => (Math.abs(ev[q]) > Math.abs(ev[p]) ? q : p));
+      const below = view.thr > 0 && Math.abs(ev[top]) < Math.abs(thr) && !(lo < 0 && ev[top] >= thr);
+      target = below ? DIMMED : band(c.element ? ev[top] : nv[n], lo, hi);
+    }
+    joints.setColorAt(n, NEUTRAL.clone().lerp(target, mix));
+  }
+  joints.instanceColor.needsUpdate = true;
   legend(lo, hi);
 }
 
@@ -157,7 +225,7 @@ function markers() {
     const dir = new THREE.Vector3(); dir.setComponent(axis, sign);
     for (const n of ld.nodes) {
       const tip = new THREE.Vector3(...pos(n, s));
-      extras.add(new THREE.ArrowHelper(dir, tip.clone().addScaledVector(dir, -80), 72, 0xffffff, 22, 12));
+      extras.add(new THREE.ArrowHelper(dir, tip.clone().addScaledVector(dir, -80), 72, 0x1b2433, 22, 12));
     }
   }
 }
@@ -208,7 +276,7 @@ function redraw() { place(currentScale()); colour(); markers(); hotspots(); }
 
 // one orchestrated moment: results grow from the grey undeformed frame into the deformed contour
 function reveal() {
-  const t0 = performance.now(), dur = reduceMotion ? 1 : 1400;
+  const t0 = performance.now(), dur = reduceMotion ? 1 : 1400 * (window.dvp?.slow ?? 1);
   const target = view.scale;
   (function tick(now) {
     const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
@@ -221,7 +289,7 @@ function resetViewer() {
   if (!frame) return;
   field = null; picked = -1; view.anim = false;
   $("animate").setAttribute("aria-pressed", false);
-  buildFrame(frame); place(0); colour(0); markers(); hotspots();
+  buildFrame(frame); stage(frame); place(0); colour(0); markers(); hotspots();
   $("badge").hidden = $("probe").hidden = true;
   document.querySelectorAll(".dock select, .dock input[type=range], #undeformed, #animate").forEach((el) => (el.disabled = true));
   $("hud-title").innerHTML = `Baseline frame<small>${frame.nodes.length} nodes, ${frame.elements.length} beam elements, ${Object.keys(frame.gauges).length} tube groups. Run a check to see results.</small>`;
@@ -229,7 +297,7 @@ function resetViewer() {
 
 function loadField(f, summary) {
   field = f;
-  buildFrame(f); // tube sizes may differ from the baseline (a requested gauge change)
+  buildFrame(f); stage(f); // tube sizes may differ from the baseline (a requested gauge change)
   const size = Math.max(...[0, 1, 2].map((k) => Math.max(...f.nodes.map((p) => p[k])) - Math.min(...f.nodes.map((p) => p[k]))));
   const dmax = Math.max(...f.disp.map((u) => Math.hypot(...u)));
   view.autoScale = dmax > 0 ? Math.round(0.08 * size / dmax) : 1; // largest displacement drawn at 8% of the frame
@@ -306,7 +374,10 @@ $("animate").onclick = (e) => {
 };
 document.querySelectorAll(".views button").forEach((b) => (b.onclick = () => setView(b.dataset.view)));
 
-renderer.setAnimationLoop(() => {
+let lastFrame = 0;
+renderer.setAnimationLoop((now) => {
+  if (now - lastFrame < (window.dvp?.frameMs ?? 0)) return; // the demo recorder throttles rendering to free the CPU
+  lastFrame = now;
   if (view.anim && field) { view.phase += 0.045; place(currentScale()); markers(); }
   controls.update();
   renderer.render(scene, camera);
@@ -347,7 +418,7 @@ function cardHtml(s, reply) {
   <section><h4>Model checks before the solve</h4><ul class="checks">${s.checks.map((c) => `<li class="${c.passed ? "" : "no"}" title="${esc(c.message)}">${esc(c.name.replace(/_/g, " "))}</li>`).join("")}</ul></section>
   ${r ? `<section><h4>Results</h4><div class="kpis"><div class="kpi"><b>${r.max_von_mises_MPa} MPa</b><span>max von Mises, in the ${esc(GROUP[r.max_von_mises_group] ?? r.max_von_mises_group)}</span></div><div class="kpi"><b>${r.max_displacement_mm} mm</b><span>max displacement</span></div></div>
   <div class="crit">${crit}</div></section>
-  <section class="files"><h4>Files for HyperView and HyperMesh</h4><p><code>${esc(r.files.bdf)}</code> deck and <code>${esc(r.files.hwascii)}</code> results, plus the CalculiX <code>${esc(r.files.deck)}</code> and <code>${esc(r.files.dat)}</code></p></section>` : ""}
+  <section class="files"><h4>Result files</h4><p>CalculiX <code>${esc(r.files.deck)}</code> and <code>${esc(r.files.dat)}</code>, plus a Nastran-format <code>${esc(r.files.bdf)}</code> deck and ASCII <code>${esc(r.files.hwascii)}</code> results</p></section>` : ""}
   <section><h4>What the agent did</h4><p class="recap">${s.steps.map(esc).join(", then ").replace(/^./, (c) => c.toUpperCase())}. ${s.tool_calls} tool calls in ${s.seconds} s. The verdict and numbers above come from the tools, not from the model's text.</p></section>`;
 }
 
@@ -421,7 +492,7 @@ function offerNext() {
 
 async function typeAndSend(text) {
   const box = $("input");
-  if (!reduceMotion) for (let i = 1; i <= text.length; i++) { box.value = text.slice(0, i); await new Promise((r) => setTimeout(r, 22)); }
+  if (!reduceMotion) for (let i = 1; i <= text.length; i++) { box.value = text.slice(0, i); await new Promise((r) => setTimeout(r, 22 * (window.dvp?.slow ?? 1))); }
   box.value = "";
   send(text);
 }
@@ -454,7 +525,7 @@ function guideHtml(g) {
     <td>${c.acceptance.map(esc).join("<br>")}</td><td>${c.inputs.length ? c.inputs.map(esc).join("<br>") : "Nothing extra"}</td></tr>`).join("");
   const groups = Object.entries(g.model.groups).map(([k, v]) => `${esc(GROUP[k] ?? k)} ${esc(v)}`).join(", ");
   const mats = Object.entries(g.materials).map(([k, v]) => `${esc(k.replace(/_/g, " "))} (${esc(v)})`).join(", ");
-  return `<p>DVP Copilot runs <b>linear static</b> checks on one generic steel motorcycle frame: a beam model with ${g.model.nodes} nodes and ${g.model.elements} elements, solved in CalculiX. It checks it against six design verification plan (DVP) clauses. The clauses are synthetic examples written for this project, not company data.</p>
+  return `<p>DVP Copilot runs <b>linear static</b> checks on one generic steel motorcycle frame: a beam model with ${g.model.nodes} nodes and ${g.model.elements} elements, solved in CalculiX. It checks it against six design verification plan (DVP) clauses. The clauses are synthetic examples written for this project.</p>
   <h3>The six checks</h3>
   <div class="table-wrap"><table><thead><tr><th scope="col">Clause</th><th scope="col">Check</th><th scope="col">Passes when (default steel)</th><th scope="col">You must give</th></tr></thead><tbody>${rows}</tbody></table></div>
   <h3>What you can ask</h3>
@@ -473,7 +544,7 @@ function guideHtml(g) {
     <li>Other geometry: no shell or solid models, no frames of your own, no welds, brackets or bushes.</li>
     <li>Dynamic or nonlinear effects: loads are static equivalents and the material stays linear elastic.</li>
   </ul>
-  <p class="muted">Every solve writes a .bdf deck and .hwascii results for HyperView, next to the CalculiX files.</p>`;
+  <p class="muted">Every solve also writes a Nastran-format .bdf deck and ASCII results next to the CalculiX files.</p>`;
 }
 
 async function setMode(m) {
@@ -509,5 +580,5 @@ document.querySelectorAll(".mode button").forEach((b) => (b.onclick = () => setM
   resize(); setView("iso");
   scenarioButtons();
   $("guide-body").innerHTML = guideHtml(info.guide);
-  window.dvp = { send: typeAndSend, setView, view }; // for the demo recorder
+  window.dvp = { send: typeAndSend, setView, view, camera, controls, slow: 1 }; // for the demo recorder (slow stretches the animations)
 })();
