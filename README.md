@@ -7,7 +7,7 @@ It runs on a local model through Ollama, with no API key.
 
 ![DVP Copilot demo app: an agent runs CalculiX checks from plain-English requests, with a 3D results viewer and a step-by-step chat](docs/img/demo_web.gif)
 
-*144 s, recorded from the demo app in Live mode: each request is typed in plain English, the local model
+*2 min 49 s, recorded from the demo app in Live mode: each request is typed in plain English, the local model
 (qwen3:8b on Ollama) plans every step, and the tools and CalculiX solves are real. The model's waits are fast-forwarded
 and labelled with the real time. [Full-quality MP4](docs/img/demo_web.mp4). It shows a pass, the 3D
 post-processing, a fail and its fix, a missing input and an out-of-scope refusal.*
@@ -44,7 +44,7 @@ builds the deck, checks it and judges the result.
   calibrated bands holding 94% of them). It gives an estimate, a band and a trust grade, never a verdict; the
   chosen design is always solved. This is the split used in the author's
   frame weight-optimisation work, in miniature; see also the
-  [mesh-to-stress GNN surrogate](https://github.com/AlfredChettiar/3d-mesh-stress-gnn).
+  [mesh-to-stress GNN surrogate](https://github.com/AlfredChettiar/mesh-stress-surrogate).
 - **Outputs:** every solve writes the CalculiX deck and ASCII results, plus a HyperMesh/HyperView pair: a complete
   SOL 101 `.bdf` (loads and constraints included) and `.hwascii` results.
 - **Checked against:** beam theory (cantilever tip deflection to 5 figures), an independent Python stiffness
@@ -94,7 +94,8 @@ had none either way. The three left are known gaps: a request naming two checks 
 has in a different direction, and a force in kgf.
 
 ## Status
-v1.0.0: milestones M0 to M5 are built, tested and signed off. See the [plan](docs/PLAN.md), the
+v1.0.0: milestones M0 to M5 are built, tested and signed off. M6, the demo web app shown above, is built and
+waiting for its manual check, so it is not in a release yet. See the [plan](docs/PLAN.md), the
 [progress log](docs/progress/README.md) and the [manual checks](manual_verification/README.md).
 
 ## Limits
