@@ -150,11 +150,7 @@ def render(
         pts = [(p[0] + x * 1.15, p[1] + y * 1.15) for x, y in CURSOR]
         d.polygon([(x + 3, y + 3) for x, y in pts], fill=(0, 0, 0, 90))
         d.polygon(pts, fill=(255, 255, 255, 255), outline=(17, 17, 17, 255), width=2)
-    if badge:
-        tw = d.textlength(badge, font=F_BADGE)
-        d.rounded_rectangle([OW - tw - 90, 30, OW - 30, 92], 31, fill=(17, 24, 39, 230))
-        d.ellipse([OW - tw - 70, 50, OW - tw - 48, 72], fill=ACCENT + (255,))
-        d.text((OW - tw - 38, 44), badge, font=F_BADGE, fill=(255, 255, 255))
+    by = 30  # badge top; it drops below a caption that sits at the top
     if caption:
         title, sub = caption
         lines = wrap(sub, F_CAP, 1500)
@@ -170,12 +166,24 @@ def render(
                        for r in keep)  # fmt: skip
 
         top = min([OH - h - 50, 40], key=hidden)
+        if TOP.get(caption):  # once a caption has moved up it stays up: no jumping back and forth
+            top = 40
+        TOP[caption] = top == 40
+        by = top + h + 16 if top == 40 else 30
         d.rounded_rectangle([110, top, OW - 110, top + h], 22, fill=(17, 24, 39, 236))
         d.rectangle([110, top, 122, top + h], fill=ACCENT + (255,))
         d.text((156, top + 22), title, font=F_CAP_B, fill=ACCENT)
         for i, ln in enumerate(lines):
             d.text((156, top + 72 + 44 * i), ln, font=F_CAP, fill=(241, 245, 249))
+    if badge:
+        tw = d.textlength(badge, font=F_BADGE)
+        d.rounded_rectangle([OW - tw - 90, by, OW - 30, by + 62], 31, fill=(17, 24, 39, 230))
+        d.ellipse([OW - tw - 70, by + 20, OW - tw - 48, by + 42], fill=ACCENT + (255,))
+        d.text((OW - tw - 38, by + 14), badge, font=F_BADGE, fill=(255, 255, 255))
     return img
+
+
+TOP: dict = {}  # caption -> it has been drawn at the top
 
 
 def wrap(text, f, width):
