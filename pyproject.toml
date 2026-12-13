@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "dvp-copilot"
-version = "0.0.1"
+version = "1.0.0"
 description = "LLM plans, tested tools build the CalculiX deck: durability DVP checks on a beam frame"
 readme = "README.md"
 license = "MIT"
