@@ -14,10 +14,10 @@ from videokit import FULL, Video, bx, cam_for, center, waited
 LIVE = "Local model, qwen3:8b on Ollama"
 
 
-def clip(b):
-    """A box cut to the visible page (a long card runs below the fold)."""
-    x0, y0 = max(b[0], 0), max(b[1], 0)
-    x1, y1 = min(b[0] + b[2], PAGE[0]), min(b[1] + b[3], PAGE[1])
+def clip(b, area=(0, 0, *PAGE)):
+    """A box cut to the visible area (a long card runs below the fold of the chat log)."""
+    x0, y0 = max(b[0], area[0]), max(b[1], area[1])
+    x1, y1 = min(b[0] + b[2], area[0] + area[2]), min(b[1] + b[3], area[1] + area[3])
     return [x0, y0, x1 - x0, y1 - y0]
 
 
@@ -38,11 +38,20 @@ def last(prefix):
 
 def ask(v, sub, typing, wait):
     """Click the chat box, type the request, then fast-forward the model's run to where it lands."""
-    v.cam = FULL
-    v.move(center(bx(first(f"{sub}_type"), "composer")))
-    v.click(then=first(f"{sub}_type"))
-    v.caption = typing
-    v.play(f"{sub}_type", 0.07 * len([s for s in vk.order if s["name"].startswith(f"{sub}_type")]) * 4 / 3)
+    v.cam, start = FULL, first(f"{sub}_type")
+    box = bx(start, "composer")
+    v.caption = None
+    v.go(start, 0.3)  # a new conversation starts from a clear chat
+    v.move(center(box))
+    v.click()
+    # zoom in on the chat box while the request is typed; the caption keeps clear of it
+    v.avoid, v.caption = (box,), typing
+    v.zoom(cam_for(box, pad=24, min_w=720), 0.7)  # about 2x: close enough to read, wide enough for context
+    n = len([s for s in vk.order if s["name"].startswith(f"{sub}_type")])
+    v.play(f"{sub}_type", max(1.6, 0.06 * n * 4))
+    v.hold(0.8)
+    v.zoom(FULL, 0.6)
+    v.avoid = ()
     v.go(f"{sub}_run_000", 0.2)
     v.caption = wait
     secs = waited(f"{sub}_landed")
@@ -94,7 +103,7 @@ ask(
     ),
 )
 v.go("s1_done", 0.4)
-card = clip(bx("s1_done", "card"))
+card = clip(bx("s1_done", "card"), bx("s1_done", "log"))
 v.zoom(cam_for(card, pad=30, min_w=760))
 v.caption = (
     "The summary",
