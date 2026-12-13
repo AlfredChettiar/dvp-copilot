@@ -290,7 +290,7 @@ class Video:
             cur = self.cursor if cursor and self.cam == FULL else None
             self.emit(render(self.name, self.cam, cur, hl, 1.0 if hl else 0, self.caption, badge))
 
-    def timelapse(self, prefix, final, secs, waited, hl=None):
+    def timelapse(self, prefix, final, secs, waited, hl=None, label="Local model on a laptop CPU"):
         names = [s["name"] for s in order if s["name"].startswith(prefix + "_wait")] or [self.name]
         idx = [i for i, s in enumerate(order) if s["name"].startswith(prefix + "_wait")]
         frames = [order[i] for i in idx] or [states[self.name]]
@@ -298,9 +298,7 @@ class Video:
         for i in range(k):
             f = frames[min(int(i / k * len(frames)), len(frames) - 1)]
             real = waited * (i + 1) / k
-            badge = (
-                f"Local model on a laptop CPU · {int(real // 60)}:{int(real % 60):02d} real time · sped up"
-            )
+            badge = f"{label} · {int(real // 60)}:{int(real % 60):02d} real time · sped up"
             self.emit(
                 render(
                     f["name"] if names else self.name,

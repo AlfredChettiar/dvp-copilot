@@ -15,12 +15,12 @@ renderer (cursor, clicks, spotlights, zooms, captions, chapter cards). Nothing h
 
 ## Demo web app (`demo_web.mp4`)
 
-1. Start the app in Replay mode with a slower pace, so each step is readable:
-   `DVP_NO_BROWSER=1 DVP_REPLAY_PAUSE=2.5 python -m dvp_copilot.web` (port 8600). The model turns are scripted;
-   the tools and CalculiX solves are real.
-2. `python tools/demo/capture_web.py http://localhost:8600 <cap-folder>` runs the five examples, the guide and the
-   viewer tools (probe, orbit, contours, threshold, animate, views) and saves each state. Set `CHROMIUM` to use a
-   browser other than Playwright's own.
-3. `python tools/demo/web_editor.py <cap-folder> docs/img/demo_web.mp4` edits it (`--preview` for stills only).
-   `DEMO_FONTS` can point at a folder with the IBM Plex Sans TTFs.
+1. Start Ollama (with `qwen3:8b`) and the app: `DVP_NO_BROWSER=1 python -m dvp_copilot.web` (port 8600).
+2. `python tools/demo/capture_web.py http://localhost:8600 <cap-folder>` switches to Live mode, types each request
+   into the chat box and lets the local model plan every step (15 to 40 minutes). A case starts over, up to 3 times,
+   if the model ends somewhere else. It also drives the viewer (probe, orbit, contours, threshold, animate, views).
+   Set `DEMO_CHANNEL=msedge` to use the installed Edge, or `CHROMIUM` to a browser binary (software WebGL).
+3. `python tools/demo/web_editor.py <cap-folder> docs/img/demo_web.mp4` edits it: the model's waits are fast-forwarded
+   and labelled with the real time (`--preview` for stills only). `DEMO_FONTS` can point at a folder with the IBM Plex
+   Sans TTFs; otherwise Segoe UI or Arial is used.
 4. GIF: the command above with `fps=6` and `demo_web`.

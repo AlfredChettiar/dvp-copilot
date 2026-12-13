@@ -1,4 +1,4 @@
-"""The portfolio demo video of the M6 web app, from capture_web.py's states:
+"""The portfolio demo video of the M6 web app, from capture_web.py's live-mode states:
 python tools/demo/web_editor.py <cap-folder> <out.mp4> [--preview]
 """
 
@@ -9,9 +9,9 @@ import videokit as vk
 PAGE = (1440, 810)
 vk.init(sys.argv[1], sys.argv[2], "--preview" in sys.argv, page=PAGE, full=(0.0, 0.0, *PAGE),
         accent=(242, 183, 5), bg=(27, 36, 51))  # fmt: skip
-from videokit import FULL, Video, bx, cam_for, center
+from videokit import FULL, Video, bx, cam_for, center, waited
 
-REPLAY = "Replay: scripted model turns, real tools and CalculiX solve"
+LIVE = "Local model, qwen3:8b on Ollama"
 
 
 def clip(b):
@@ -36,14 +36,19 @@ def last(prefix):
     return [s["name"] for s in vk.order if s["name"].startswith(prefix)][-1]
 
 
-def run(v, scene, label, secs, caption):
-    """Open the examples, click one, and play the agent's run (typing, steps, the result growing in)."""
+def ask(v, sub, typing, wait):
+    """Click the chat box, type the request, then fast-forward the model's run to where it lands."""
     v.cam = FULL
-    v.go(f"{scene}_examples", 0.3)
-    v.move(center(bx(f"{scene}_examples", "ex:" + label)))
-    v.click(then=first(f"{scene}_run"))
-    v.caption = caption
-    v.play(f"{scene}_run", secs, badge=REPLAY)
+    v.move(center(bx(first(f"{sub}_type"), "composer")))
+    v.click(then=first(f"{sub}_type"))
+    v.caption = typing
+    v.play(f"{sub}_type", 0.07 * len([s for s in vk.order if s["name"].startswith(f"{sub}_type")]) * 4 / 3)
+    v.go(f"{sub}_run_000", 0.2)
+    v.caption = wait
+    secs = waited(f"{sub}_landed")
+    v.timelapse(
+        sub, f"{sub}_landed", 5.0 if secs > 20 else 2.0, secs, hl=bx(f"{sub}_landed", "chat"), label=LIVE
+    )
 
 
 v = Video()
@@ -66,27 +71,29 @@ v.caption = (
     "Six DVP checks",
     "Synthetic clauses for a motorcycle frame, each with its pass limit and the inputs it needs.",
 )
-v.spotlight(bx("guide", "guide_table"), 4.2)
+v.spotlight(bx("guide", "guide_table"), 4.0)
 v.go("guide_limits", 0.4)
 v.caption = (
     "And its limits",
     "Fatigue, modal, buckling, thermal and crash questions are refused. Missing loads are asked for, never invented.",
 )
-v.spotlight(clip(bx("guide_limits", "guide")), 4.2)
+v.spotlight(clip(bx("guide_limits", "guide")), 3.8)
+v.go("live", 0.4)
+v.caption = ("Live mode", "qwen3:8b runs locally through Ollama and plans every step. No API key, no cloud.")
+v.spotlight(bx("live", "mode"), 2.6)
 
 v.caption = None
-v.card("A check that passes", '"Will the frame survive hard cornering?"', 2.6, "1 OF 4")
-run(
+v.card("A check that passes", "Typed in plain English, no form to fill.", 2.4, "1 OF 4")
+ask(
     v,
     "s1",
-    "Passes",
-    8.0,
+    ("A question, not a command", "The engineer never names a clause, a load or a tool."),
     (
         "The agent at work",
         "Each tool call shows up as a plain-English step: find the clause, read it, load the model, stage the load case, check, solve.",
     ),
 )
-v.go("s1_done", 0.3)
+v.go("s1_done", 0.4)
 card = clip(bx("s1_done", "card"))
 v.zoom(cam_for(card, pad=30, min_w=760))
 v.caption = (
@@ -95,21 +102,18 @@ v.caption = (
 )
 v.spotlight(card, 4.5)
 v.zoom(FULL, 0.6)
-v.go("s1_card_results", 0.4)
-res = union(bx("s1_card_results", "kpis"), bx("s1_card_results", "crit"))
-v.zoom(cam_for(res, pad=40, min_w=760))
+badge = bx("s1_done", "badge")
 v.caption = ("PASS", "Peak von Mises 229.8 MPa against a limit of 236.7 MPa (yield 355 / 1.5): 97% used.")
-v.spotlight(res, 4.0)
-v.zoom(FULL, 0.6)
+v.spotlight(badge, 3.0)
 
 v.caption = None
-v.card("Post-processing, HyperView style", "The solved frame opens in the viewer.", 2.4, "2 OF 4")
+v.card("Post-processing", "The solved frame opens in the 3D viewer.", 2.4, "2 OF 4")
 v.name, v.cam = "s1_done", FULL
 view = bx("s1_done", "viewer")
 v.zoom(cam_for(view, pad=0, min_w=view[2]))
 v.caption = (
     "Contour on the deformed shape",
-    "Banded von Mises with its legend and the max and min element. Dashed white: the undeformed frame.",
+    "Banded von Mises with its legend and the max and min element. Dashed grey: the undeformed frame.",
 )
 v.spotlight(union(bx("s1_done", "legend"), bx("s1_done", "hud")), 3.2)
 v.caption = ("Hotspots", "The three highest-stressed regions are labelled with value, tube and element id.")
@@ -120,10 +124,7 @@ pt = vk.states["s1_probe"]["point"]
 v.move(tuple(pt))
 v.click(then="s1_probe")
 v.spotlight(bx("s1_probe", "probe"), 2.6)
-v.caption = (
-    "Orbit, pan and zoom",
-    "The model is a real 3D scene: 191 beam elements drawn at their tube diameters.",
-)
+v.caption = ("Orbit, pan and zoom", "A real 3D scene: 191 beam elements drawn at their tube diameters.")
 v.play("s1_orbit", 3.2)
 v.caption = ("Switch the result", "Displacement magnitude, or X, Y and Z, each with its own legend.")
 v.name = last("s1_orbit")
@@ -131,7 +132,7 @@ v.move(center(bx("s1_umag", "contour")))
 v.click(then="s1_umag")
 v.hold(2.0)
 v.go("s1_vm", 0.3)
-v.caption = ("Show only what matters", "A threshold greys out every tube below the chosen stress.")
+v.caption = ("Show only what matters", "A threshold fades every tube below the chosen stress.")
 v.move(center(bx("s1_vm", "thr")))
 v.play("s1_thr_0", 2.6, cursor=True)
 v.go("s1_thr_off_000", 0.3)
@@ -148,37 +149,32 @@ v.click(then="s1_side")
 v.hold(1.6)
 
 v.caption = None
-v.card("A failing check, then the fix", '"Check the steering head lateral stiffness"', 2.6, "3 OF 4")
-run(
+v.card("A failing check, then the fix", "A follow-up in the same conversation.", 2.4, "3 OF 4")
+ask(
     v,
     "s2",
-    "Fails",
-    6.0,
     (
         "Steering head stiffness",
-        "1 kN sideways at the steering head; the clause allows 8.5 mm of deflection.",
+        "The clause applies 1 kN sideways at the steering head and allows 8.5 mm of deflection.",
+    ),
+    ("The agent at work", "It finds the stiffness clause and stages its load case on its own."),
+)
+v.caption = (
+    "FAIL",
+    "The head moves 9.134 mm sideways, 107% of the limit. The viewer opens on that displacement.",
+)
+v.spotlight(bx("s2_landed", "viewer"), 4.0)
+ask(
+    v,
+    "s2b",
+    ("Ask for a fix, in words", '"Run it again with the top tube at 38 mm OD x 3.2 mm wall."'),
+    (
+        "The agent at work",
+        "A surrogate screens the change first (an estimate, never a verdict), then CalculiX solves it.",
     ),
 )
 v.go("s2_done", 0.3)
-
-v.caption = (
-    "FAIL",
-    "The head moves 9.134 mm sideways, 107% of the limit. The viewer opens on that displacement, with the steering head in red.",
-)
-v.spotlight(bx("s2_done", "viewer"), 4.5)
-v.caption = None
-run(
-    v,
-    "s3",
-    "Fix it",
-    6.5,
-    (
-        "Ask for a thicker top tube",
-        '"...with the top tube at 38 mm OD x 3.2 mm wall". A surrogate screens it first (an estimate, never a verdict), then CalculiX solves it.',
-    ),
-)
-v.go("s3_done", 0.3)
-tubes = bx("s3_done", "tubes")
+tubes = bx("s2_done", "tubes")
 if tubes:
     v.zoom(cam_for(tubes, pad=60, min_w=760))
     v.caption = (
@@ -187,55 +183,54 @@ if tubes:
     )
     v.spotlight(tubes, 3.2)
     v.zoom(FULL, 0.5)
-v.go("s3_card_results", 0.4)
-crit = bx("s3_card_results", "crit")
+v.go("s2_card_results", 0.4)
+crit = bx("s2_card_results", "crit")
 v.zoom(cam_for(crit, pad=50, min_w=760))
-v.caption = ("PASS", "8.199 mm against 8.5 mm. The thicker top tube is visibly thicker in the viewer too.")
-v.spotlight(crit, 3.6)
+v.caption = ("PASS", "8.199 mm against 8.5 mm with the thicker top tube.")
+v.spotlight(crit, 3.4)
 v.zoom(FULL, 0.6)
 
 v.caption = None
-v.card(
-    "It asks instead of guessing",
-    '"Check the rear subframe for the pillion and luggage overload case"',
-    2.6,
-    "4 OF 4",
-)
-run(
+v.card("It asks instead of guessing", "And it knows what it cannot answer.", 2.4, "4 OF 4")
+ask(
     v,
-    "s4",
-    "Needs an input",
-    5.0,
-    ("A missing input", "The clause needs the rated luggage mass, which the request does not give."),
+    "s3",
+    (
+        "A missing input",
+        "The pillion and luggage clause needs the rated luggage mass, which the request does not give.",
+    ),
+    ("The agent at work", "It finds the clause, sees the missing value and stops to ask."),
 )
-v.go("s4_asked", 0.3)
-ask = bx("s4_asked", "reply")
 v.caption = (
     "It asks, with the unit and the range",
     "The answer is parsed and range-checked in code before the model sees it.",
 )
-v.spotlight(ask, 3.4)
-v.move(center(bx("s4_asked", "next")))
-v.click(then=first("s4b_run"))
-v.caption = ("Answered: 5 kg", "Staged, checked, solved: PASS on stress and on displacement.")
-v.play("s4b_run", 4.0, badge=REPLAY)
-v.go("s4_done", 0.3)
-v.hold(1.8)
-v.caption = (
-    "Out of scope",
-    '"Can you tell me the fatigue life of this model?" is refused in code: a static check cannot answer it, so there is no solve and no verdict.',
+v.spotlight(bx("s3_landed", "reply"), 3.4)
+ask(
+    v,
+    "s3b",
+    ("The engineer answers", '"The rated luggage mass is 5 kg."'),
+    ("The agent at work", "Staged with 5 kg, checked and solved."),
 )
-v.go("s5_examples", 0.3)
-v.move(center(bx("s5_examples", "ex:Out of scope")))
-v.click(then="s5_done")
-v.spotlight(bx("s5_done", "reply"), 4.2)
+v.go("s3_done", 0.3)
+v.caption = ("PASS", "Stress and displacement both under their limits.")
+v.spotlight(bx("s3_done", "badge"), 2.6)
+ask(
+    v,
+    "s4",
+    ("Out of scope", "A fatigue question."),
+    ("Refused in code", "A static check cannot answer it."),
+)
+v.go("s4_done", 0.3)
+v.caption = ("Out of scope", "No solve and no verdict: the scope guard answers before the model runs a tool.")
+v.spotlight(bx("s4_done", "reply"), 4.0)
 
 v.caption = None
 v.card(
     "What you saw",
-    "The LLM only chooses tools and arguments. Tested code builds the CalculiX deck, checks the model and judges "
-    "the result, which opens in a 3D viewer and as .bdf and .hwascii files for HyperView. Synthetic DVP data, "
-    "local model, no API key. github.com/AlfredChettiar/dvp-copilot",
+    "Plain-English requests. The LLM only chooses tools and arguments; tested code builds the CalculiX deck, "
+    "checks the model and judges the result. Synthetic DVP data, open-source solver, local model, no API key. "
+    "github.com/AlfredChettiar/dvp-copilot",
     6.0,
 )
 v.close()
