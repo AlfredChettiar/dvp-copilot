@@ -1,7 +1,9 @@
 """Capture the M6 demo web app for the portfolio video: a screenshot per state (2x) plus element boxes (CSS px).
 
-Start the app in Replay mode first (no Ollama needed):  DVP_NO_BROWSER=1 python -m dvp_copilot.web
+Live mode: the local model (Ollama, qwen3:8b) plans every step, so start Ollama and the app first:
+    DVP_NO_BROWSER=1 python -m dvp_copilot.web
 Then:  python tools/demo/capture_web.py http://localhost:8600 <cap-folder>
+Requests are typed into the chat box. A scenario starts over (up to 3 times) if the model ends somewhere else.
 Bursts (names ending in _NNN) are frames of something moving; web_editor.py plays them back as motion.
 """
 
@@ -50,8 +52,8 @@ def capture(pg, name, **extra):
         boxes["ex:" + label] = box(pg.locator(".example", has_text=label))
     for k, text in extra.pop("texts", {}).items():
         boxes[k] = box(pg.get_by_text(text))
-    path = OUT / f"{len(states):03d}_{name}.png"
-    pg.screenshot(path=str(path))
+    path = OUT / f"{len(states):04d}_{name}.jpg"
+    pg.screenshot(path=str(path), type="jpeg", quality=88)
     states.append({"name": name, "img": path.name, "t": time.time(), "boxes": boxes, **extra})
     (OUT / "states.json").write_text(json.dumps(states, indent=1))
 
@@ -70,28 +72,68 @@ def burst(pg, name, until, extra_ms=0, every=200, limit=90_000):
     return time.time() - t0
 
 
-def last_is(pg, sel):
+def last_is_any(pg, sel):
     return pg.evaluate("s => !!document.querySelector('#log').lastElementChild?.matches(s)", sel)
 
 
-def run_until(pg, name, sel, extra_ms):
-    """Burst while the agent runs: first its step list appears, then the log ends with ``sel``."""
-    seen_run = [False]
+def type_request(pg, name, text):
+    """Type into the chat box like a person, a frame every few characters, then send."""
+    pg.click("#input")
+    for i, ch in enumerate(text):
+        pg.keyboard.type(ch)
+        if i % 4 == 3 or i == len(text) - 1:
+            capture(pg, f"{name}_type_{i:03d}")
+        pg.wait_for_timeout(35)
+    pg.keyboard.press("Enter")
 
-    def done():
-        seen_run[0] = seen_run[0] or last_is(pg, ".run")
-        return seen_run[0] and last_is(pg, sel)
 
-    return burst(pg, name, done, extra_ms)
+def ask(pg, name, text, until_sel=".card", extra_ms=1400 * SLOW + 800):
+    """Type a request and capture the live run until the log ends with ``until_sel`` (or a problem)."""
+    type_request(pg, name, text)
+    pg.wait_for_selector(".run", timeout=10_000)
+    t0 = time.time()
+    capture(pg, f"{name}_run_000")
+    # the model thinks for minutes: a frame every 2 s is plenty, the editor time-lapses it
+    burst(pg, f"{name}_wait", lambda: pg.evaluate("() => !document.querySelector('#send').disabled"),
+          every=2000, limit=15 * 60_000)  # fmt: skip
+    capture(pg, f"{name}_landed")
+    pg.wait_for_timeout(extra_ms)
+    ok = last_is_any(pg, until_sel) or (until_sel == ".card" and last_is_any(pg, ".card"))
+    return ok, time.time() - t0
 
 
-def run_example(pg, label, name, until_sel=".card", extra_ms=1400 * SLOW + 800):
-    if not pg.locator("#examples").evaluate("e => e.open"):
-        pg.click("#examples summary")
-        pg.wait_for_timeout(400)
-    capture(pg, f"{name}_examples")
-    pg.locator(".example", has_text=label).click()
-    return run_until(pg, f"{name}_run", until_sel, extra_ms)
+def verdict(pg):
+    return pg.evaluate("() => document.querySelector('#badge:not([hidden])')?.textContent.slice(0, 4) ?? ''")
+
+
+def new_conversation(pg):
+    pg.click("text=New conversation")
+    pg.wait_for_timeout(800)
+
+
+def scenario(pg, name, steps, tries=3):
+    """Run a conversation of (text, until_sel, check) steps, starting over when the model goes another way."""
+    for attempt in range(tries):
+        mark = len(states)
+        good, waited = True, {}
+        for k, (text, until_sel, check) in enumerate(steps):
+            sub = name if k == 0 else f"{name}b"
+            ok, secs = ask(pg, sub, text, until_sel)
+            waited[sub] = secs
+            if not (ok and check(pg)):
+                good = False
+                break
+        if good:
+            for st in states[mark:]:  # the editor labels each time-lapse with its real time
+                for sub, secs in waited.items():
+                    if st["name"].startswith(sub + "_"):
+                        st["waited"] = secs
+            (OUT / "states.json").write_text(json.dumps(states, indent=1))
+            return
+        print(f"{name}: attempt {attempt + 1} went another way, starting over", flush=True)
+        del states[mark:]
+        new_conversation(pg)
+    raise SystemExit(f"{name}: the model did not reach the expected result in {tries} tries")
 
 
 def orbit(pg, name, degrees, frames):
@@ -119,10 +161,10 @@ def tube_point(pg):
 
 
 with sync_playwright() as p:
-    exe = os.environ.get("CHROMIUM")  # a browser other than the one this playwright version downloads
-    b = p.chromium.launch(
-        executable_path=exe, args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"]
-    )
+    # CHROMIUM: a browser binary (with software WebGL, for a machine without a GPU); else DEMO_CHANNEL, e.g. msedge
+    exe = os.environ.get("CHROMIUM")
+    sw = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] if exe else []
+    b = p.chromium.launch(executable_path=exe, channel=os.environ.get("DEMO_CHANNEL"), args=sw)
     pg = b.new_page(viewport={"width": W, "height": H}, device_scale_factor=2)
     pg.goto(URL)
     pg.wait_for_function("window.dvp && window.dvp.camera")
@@ -141,8 +183,15 @@ with sync_playwright() as p:
     pg.click("#guide-close")
     pg.wait_for_timeout(300)
 
+    # live mode: the local model plans every step
+    pg.click(".mode button[data-mode=live]")
+    pg.wait_for_timeout(2500)
+    capture(pg, "live")
+
     # scene 1: passes, then post-processing
-    run_example(pg, "Passes", "s1")
+    scenario(
+        pg, "s1", [("Will the frame survive hard cornering?", ".card", lambda pg: verdict(pg) == "PASS")]
+    )
     capture(pg, "s1_done")
     pt = tube_point(pg)
     pg.mouse.click(*pt)
@@ -167,29 +216,32 @@ with sync_playwright() as p:
     pg.click("[data-view=iso]")
     pg.wait_for_timeout(400)
     capture(pg, "s1_iso")
-    # the card, section by section
+
+    # scene 2: fails, then the engineer asks for a thicker top tube in the same conversation
+    new_conversation(pg)
+    scenario(pg, "s2", [
+        ("Check the steering head lateral stiffness", ".card", lambda pg: verdict(pg) == "FAIL"),
+        ("Run it again with the top tube at 38 mm OD x 3.2 mm wall", ".card",
+         lambda pg: verdict(pg) == "PASS" and pg.get_by_text("tubes changed").count() > 0),
+    ])  # fmt: skip
+    capture(pg, "s2_done", texts={"tubes": "tubes changed"})
     pg.locator(".card .kpis").last.scroll_into_view_if_needed()
     pg.wait_for_timeout(500)
-    capture(pg, "s1_card_results")
+    capture(pg, "s2_card_results")
 
-    # scene 2: fails, then the fix
-    run_example(pg, "Fails", "s2")
-    capture(pg, "s2_done")
-    run_example(pg, "Fix it", "s3")
-    capture(pg, "s3_done", texts={"tubes": "tubes changed"})
-    pg.locator(".card .kpis").last.scroll_into_view_if_needed()
-    pg.wait_for_timeout(500)
-    capture(pg, "s3_card_results")
-
-    # scene 3: asks for a missing input
-    run_example(pg, "Needs an input", "s4", until_sel=".next", extra_ms=600)
-    capture(pg, "s4_asked")
-    pg.click(".next")
-    run_until(pg, "s4b_run", ".card", 1400 * SLOW + 800)
-    capture(pg, "s4_done")
+    # scene 3: asks for a missing input, then solves with the answer
+    new_conversation(pg)
+    scenario(pg, "s3", [
+        ("Check the rear subframe for the pillion and luggage overload case", ".msg.bot",
+         lambda pg: pg.locator(".card").count() == 0),
+        ("The rated luggage mass is 5 kg", ".card", lambda pg: verdict(pg) == "PASS"),
+    ])  # fmt: skip
+    capture(pg, "s3_done")
 
     # scene 4: out of scope
-    run_example(pg, "Out of scope", "s5", until_sel=".msg.bot", extra_ms=500)
-    capture(pg, "s5_done", texts={"refusal": "does not do fatigue life"})
+    new_conversation(pg)
+    scenario(pg, "s4", [("Can you tell me the fatigue life of this model?", ".msg.bot",
+                         lambda pg: pg.locator(".card").count() == 0)])  # fmt: skip
+    capture(pg, "s4_done")
     b.close()
 print(len(states), "states")
