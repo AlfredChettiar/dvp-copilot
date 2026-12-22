@@ -269,7 +269,7 @@ function setView(name) {
   const box = bounds(), c = box.getCenter(new THREE.Vector3()), r = box.getSize(new THREE.Vector3()).length();
   const dirs = { iso: [-0.9, -1.4, 0.75], side: [0, -1, 0.02], front: [1, 0, 0.02], top: [0.001, 0, 1] };
   const d = new THREE.Vector3(...(dirs[name] ?? camera.position.clone().sub(controls.target).normalize().toArray())).normalize();
-  camera.position.copy(c).addScaledVector(d, r * 1.15 / Math.tan(camera.fov * Math.PI / 360) / 2);
+  camera.position.copy(c).addScaledVector(d, r * 1.15 / Math.tan(camera.fov * Math.PI / 360) / 2 / Math.min(1, camera.aspect));
   controls.target.copy(c);
   controls.update();
 }
@@ -388,6 +388,7 @@ renderer.setAnimationLoop((now) => {
 });
 
 // ---------------------------------------------------------------- chat
+const recorded = document.body.classList.contains("recorded"); // the static demo on the portfolio (export_demo.py)
 let info = null, mode = "replay", busy = false, demo = null, nextIdx = 0;
 const log = $("log");
 const scrollDown = () => (log.scrollTop = log.scrollHeight);
@@ -556,6 +557,7 @@ async function setMode(m) {
   document.querySelectorAll(".mode button").forEach((b) => b.setAttribute("aria-checked", b.dataset.mode === m));
   const box = $("input");
   box.readOnly = m === "replay";
+  if (recorded) { await reset(); $("examples").open = true; return; }
   box.placeholder = m === "replay" ? "Open Example requests above. Switch to Live to type your own request." : "Ask for a durability check, or answer the agent's question";
   await reset();
   if (m === "live") {

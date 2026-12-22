@@ -9,6 +9,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - **M6 demo web app** (`python -m dvp_copilot.web`): a 3D results viewer (banded von Mises and displacement
   contours, deformed shape and animation, hotspots, threshold, probe, loads and supports) next to a chat that shows
   each agent step live and ends with a results summary built from the tool results. Replay mode for recordings.
+- `python -m dvp_copilot.export_demo <site>/demo`: a static copy of the demo web app that plays the five examples from
+  a recording, for the portfolio. The app now also fits phone screens.
 
 ### Fixed
 - Masses written as "120 kilo", "0.12 tonne" or "120-kg" are now read by the guardrails. Before, a rider mass that

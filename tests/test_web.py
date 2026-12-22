@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 from starlette.testclient import TestClient
 
-from dvp_copilot import web
+from dvp_copilot import export_demo, web
 from dvp_copilot.dvp import spec_from_clause
 from dvp_copilot.frame import load_model
 from dvp_copilot.plot import field_data, model_data
@@ -95,3 +95,21 @@ def test_guide_lists_every_clause_and_the_limits():
     assert by_id["DVP-FR-01"]["acceptance"] == ["max von Mises <= yield / 1.5 (236.7 MPa)"]  # 355 / 1.5
     assert "fatigue life" in g["unsupported"] and "top" in g["model"]["groups"]
     assert all(d["about"] for d in web.DEMOS.values())
+
+
+def test_static_export_records_every_demo_and_needs_no_server(ccx, tmp_path, monkeypatch):
+    monkeypatch.setattr(web, "REPLAY_PAUSE", 0)
+    export_demo.export(tmp_path / "demo")
+    text = (tmp_path / "demo" / "recorded.json").read_text(encoding="utf-8")
+    data = json.loads(text)
+    for demo, (clause, overall) in EXPECTED.items():
+        runs = data["runs"][demo]
+        assert len(runs) == len(web.DEMOS[demo]["messages"])
+        seconds, done = runs[-1][-1]
+        assert seconds < 15  # a visitor waits this long: the one-time surrogate fit must not be in the recording
+        assert done["type"] == "done" and done["summary"].get("clause", {}).get("id") == clause
+        assert done["summary"].get("results", {}).get("overall") == overall
+    assert "/tmp" not in text and str(tmp_path) not in text  # no local folders on a public page
+    html = (tmp_path / "demo" / "index.html").read_text(encoding="utf-8")
+    assert 'src="/static' not in html and 'href="/static' not in html
+    assert (tmp_path / "demo" / "vendor" / "THREE_LICENSE").exists()
