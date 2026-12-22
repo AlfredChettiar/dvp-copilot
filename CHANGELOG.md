@@ -10,6 +10,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
   contours, deformed shape and animation, hotspots, threshold, probe, loads and supports) next to a chat that shows
   each agent step live and ends with a results summary built from the tool results. Replay mode for recordings.
 
+### Fixed
+- Masses written as "120 kilo", "0.12 tonne" or "120-kg" are now read by the guardrails. Before, a rider mass that
+  conflicts with the clause went through unnoticed in those forms, and "11-lb" was read as 11 kg.
+
 ## [1.0.0] - 2026-12-13
 
 ### Added

@@ -59,6 +59,17 @@ def test_grams_and_g_are_told_apart():
     assert guardrails.accels_g("cornering at 2 g") == [2.0] and guardrails.masses_kg("cornering at 2 g") == []
 
 
+@pytest.mark.parametrize("mass", ["120 kilo", "120 kilos", "120-kg", "0.12 tonne", "0.12 tonnes", "265 pound"])
+def test_a_conflicting_rider_mass_is_blocked_in_every_unit(mass):
+    # regression: "120 kilo" and "0.12 tonne" were not read as masses, so the rider was silently ignored
+    v = check(f"Run the cornering check with a {mass} rider.", "DVP-FR-03")
+    assert not v.ok and any("not in DVP-FR-03" in p for p in v.problems), v.problems
+
+
+def test_a_wall_thickness_t_is_not_tonnes():
+    assert guardrails.masses_kg("top tube 38 od x 3.2 t") == []
+
+
 def test_plan_records_where_each_value_came_from():
     v = check("Run DVP-FR-04 with 10 kg rated luggage and the seat rails reduced to 19 mm OD x 1.2 mm.", "DVP-FR-04",
               {"rated_luggage_mass": 10.0}, {"seat_rail": {"od": 19, "t": 1.2}})  # fmt: skip

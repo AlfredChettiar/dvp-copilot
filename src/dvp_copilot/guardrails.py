@@ -25,7 +25,8 @@ from .schemas import DvpClause, Gauge, InertiaLoad
 TOL = 0.01
 G_OR_GRAM = 20.0  # a bare "g" below this is an acceleration, above it grams
 NUM = r"(\d+(?:\.\d+)?)"
-MASS = re.compile(NUM + r"\s*(kg|kgs|kilograms?|g|grams?|lb|lbs|pounds?)\b", re.IGNORECASE)
+# every unit the parser accepts, except a bare "t": next to a tube size it means wall thickness
+MASS = re.compile(NUM + rf"[\s-]*({'|'.join(u for u in _UNITS if u != 't')})\b", re.IGNORECASE)
 ACCEL = re.compile(NUM + r"\s*g\b(?!\w)", re.IGNORECASE)
 GROUPS = {"head": r"head tube", "top": r"top tube", "down": r"down ?tubes?", "cradle": r"cradle",
           "seat_rail": r"seat ?rails?", "seat_stay": r"seat ?stays?", "cross": r"cross ?(member|tube)s?"}  # fmt: skip

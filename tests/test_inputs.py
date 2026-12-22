@@ -19,7 +19,8 @@ LUGGAGE = RequiredInput.from_load(get_clause("DVP-FR-04").loads[1])
 @pytest.mark.parametrize(
     ("answer", "kg"),
     [("5", 5), ("5 kg", 5), ("5kg", 5), ("rated luggage mass is 5 kg", 5), ("The rated luggage mass is 5.5 KG.", 5.5),
-     ("5000 g", 5), ("11 lb", 11 * 0.45359237), (7, 7), ("5 for now", 5)],
+     ("5000 g", 5), ("11 lb", 11 * 0.45359237), (7, 7), ("5 for now", 5),
+     ("5 kilos", 5), ("11-lb", 11 * 0.45359237), ("0.005 tonnes", 5)],
 )  # fmt: skip
 def test_answers_in_any_plain_form_parse_to_kg(answer, kg):
     assert LUGGAGE.parse(answer) == pytest.approx(kg)
