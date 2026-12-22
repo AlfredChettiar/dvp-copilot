@@ -5,6 +5,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-22
+
 ### Added
 - **M6 demo web app** (`python -m dvp_copilot.web`): a 3D results viewer (banded von Mises and displacement
   contours, deformed shape and animation, hotspots, threshold, probe, loads and supports) next to a chat that shows
