@@ -16,6 +16,7 @@ import time
 from pathlib import Path
 
 from starlette.applications import Starlette
+from starlette.middleware import Middleware
 from starlette.requests import Request
 from starlette.responses import FileResponse, JSONResponse, StreamingResponse
 from starlette.routing import Mount, Route
@@ -276,6 +277,21 @@ class _Live:
         return self.inner.chat(messages, tools)
 
 
+class _Fresh:
+    """Make the browser check for a newer page on every load; otherwise it can show the old one after an update."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        async def with_header(message):
+            if message["type"] == "http.response.start":
+                message["headers"] = [*message["headers"], (b"cache-control", b"no-cache")]
+            await send(message)
+
+        await self.app(scope, receive, with_header)
+
+
 class App:
     """One conversation at a time: this is a local, single-user demo."""
 
@@ -374,7 +390,7 @@ def create_app(out_dir: Path = OUT) -> Starlette:
     return Starlette(routes=[
         Route("/", index), Route("/api/info", info), Route("/api/new", new, methods=["POST"]),
         Route("/api/send", send, methods=["POST"]), Mount("/static", StaticFiles(directory=WEB)),
-    ])  # fmt: skip
+    ], middleware=[Middleware(_Fresh)])  # fmt: skip
 
 
 def main() -> None:

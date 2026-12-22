@@ -77,6 +77,8 @@ def test_server_streams_a_replay_run(ccx, tmp_path, monkeypatch):
     client = TestClient(web.create_app(tmp_path))
     assert "DVP Copilot" in client.get("/").text
     assert client.get("/static/vendor/three.module.min.js").status_code == 200  # works offline: no CDN
+    for url in ("/", "/static/app.js"):  # alfred's M7 try: after an update the browser still showed the old page
+        assert client.get(url).headers["cache-control"] == "no-cache"
     info = client.get("/api/info").json()
     assert set(info["demos"]) == set(web.DEMOS) and info["frame"]["elements"]
     assert client.post("/api/new", json={"mode": "replay", "demo": "fails"}).json() == {"ok": True}
