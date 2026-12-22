@@ -5,6 +5,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- **M7 Claude mode** in the demo web app: Claude Code plans the check on the user's own login (no API key), with the
+  same tools, guardrails, live steps and results summary as Live mode. `DVP_CLAUDE_MODEL` picks the model.
+
 ## [1.1.0] - 2026-12-22
 
 ### Added

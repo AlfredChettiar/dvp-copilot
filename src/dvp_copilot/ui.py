@@ -9,6 +9,7 @@ from typing import Any
 
 from .agent import AgentResult, run_agent
 from .backends import Backend
+from .backends.claude import ClaudeBackend
 from .inputs import InputError
 from .run_clause import RUNS
 from .schemas import LoadCaseSpec
@@ -26,7 +27,7 @@ class Solved:
 
 @dataclass
 class Conversation:
-    backend: Backend
+    backend: Backend | ClaudeBackend
     retrieval: bool = True
     out_dir: Path = RUNS / "app"
     chat: list[dict] = field(default_factory=list)  # {"role": "user" | "assistant", "content": str}
@@ -58,9 +59,12 @@ class Conversation:
                 + ". Use these values in apply_load_case inputs."
             )
         s.question, s.result = None, None  # a verdict belongs to this run only
-        res, self.history, self.session = run_agent(
-            message, self.backend, self.retrieval, self.history, s, self.out_dir, on_tool
-        )
+        if isinstance(self.backend, ClaudeBackend):  # Claude Code runs its own loop and keeps the history
+            res = self.backend.run(message, s, self.out_dir, on_tool)
+        else:
+            res, self.history, self.session = run_agent(
+                message, self.backend, self.retrieval, self.history, s, self.out_dir, on_tool
+            )
         self.traces.append(res.tool_calls)
         if res.question:
             reply = res.question

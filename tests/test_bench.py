@@ -91,7 +91,7 @@ def test_metrics_ask_recall_and_precision():
 
 
 def test_claude_arm_is_limited_to_the_dvp_tools(tmp_path):
-    cmd = bench.claude_command("Run DVP-FR-01", tmp_path / "mcp.json", "sonnet", "rules")
+    cmd = bench.claude_command(tmp_path / "mcp.json", "sonnet", "rules")
     assert cmd[cmd.index("--tools") + 1] == ""  # no built-in tools: no Bash, no file edits
     assert cmd[cmd.index("--allowedTools") + 1] == "mcp__dvp"
     assert "--strict-mcp-config" in cmd

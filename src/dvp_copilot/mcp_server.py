@@ -1,13 +1,14 @@
-"""The DVP Copilot tools as an MCP server (stdio), for the Claude Code arm of the benchmark.
+"""The DVP Copilot tools as an MCP server (stdio), for Claude Code (the app's Claude mode and the benchmark).
 
 Same ``Session`` and the same validation as the local agent. After every call it writes the tool log and session
-state to ``DVP_STATE`` so the benchmark grades both arms from identical data.
+state to ``DVP_STATE``: the app shows the steps from it and the benchmark grades both arms from identical data.
 env: DVP_RETRIEVAL=1|0 (search_dvp or list_dvp), DVP_STATE=<json path>, DVP_OUT=<run folder>."""
 
 from __future__ import annotations
 
 import json
 import os
+from dataclasses import asdict
 from pathlib import Path
 
 from mcp.server.mcpserver import MCPServer
@@ -31,7 +32,7 @@ def call(name: str, args: dict) -> str:
         out = {"error": f"invalid arguments for {name}: {e.errors(include_url=False)}"}
     calls.append({"tool": name, "arguments": args, "result": out})
     if state := os.environ.get("DVP_STATE"):
-        s = {"result": session.result, "question": session.question,
+        s = {"result": session.result, "question": session.question, "pending": [asdict(n) for n in session.pending],
              "solved_spec": session.solved_spec.model_dump() if session.solved_spec else None}  # fmt: skip
         Path(state).write_text(
             json.dumps({"calls": calls, "session": s}, indent=2, default=str), encoding="utf-8"
