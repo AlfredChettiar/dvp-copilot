@@ -237,6 +237,11 @@ code guardrails that check each plan against the engineer's words, after M4 show
 ### M6: Demo web app (after v1.0)
 A web app with a 3D results viewer and a streaming chat, for the demo video. See [M6](progress/M6.md).
 
+### M7: Claude mode in the web app
+The benchmark's strong-model arm (section 5) as a third mode in the M6 app, so the same request can be planned by the
+local model or by Claude. See [M7](progress/M7.md).
+**Done when:** a request, a question with its answer, and a refusal work in the app on a Claude login; signed off.
+
 Planned total for M0 to M5: about 43 h. The fallback, had week 3 ended behind schedule, was to move the surrogate
 tool to Later and ship v1.0 with the benchmark.
 

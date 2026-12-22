@@ -171,13 +171,14 @@ dialog#guide::backdrop { background: rgba(27,36,51,.5); }
   html, body { height: auto; }
   main { grid-template-columns: minmax(0, 1fr); grid-template-rows: 60vh auto; }
   .brand p { display: none; }
+  .top-actions { flex: 0 1 auto; flex-wrap: wrap; }
   .recorded .brand p { display: block; }
   .dock input[type=range] { width: 100px; }
   #scenarios { max-height: none; }
 }
 @media (max-width: 640px) {
   .top { flex-wrap: wrap; gap: 10px; padding: 10px 14px; }
-  .top-actions { flex-wrap: wrap; }
+  .top-actions { flex: 0 1 auto; flex-wrap: wrap; }
   /* the viewer stays in sight while the chat scrolls under it, with only the controls that fit */
   main { grid-template-rows: 48vh auto; }
   .viewer { position: sticky; top: 0; z-index: 3; }

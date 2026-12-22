@@ -28,7 +28,7 @@ EDITS = [
      ('"./vendor/three.module.min.js",\n "/static/vendor/OrbitControls.js": "./vendor/OrbitControls.js",\n '
      '"/static/vendor/RoomEnvironment.js": "./vendor/RoomEnvironment.js"}')),
     ("<body>", '<body class="recorded">'),
-    (("<p>Ask for a durability check in plain English. A local LLM plans the work; tested tools build the CalculiX "
+    (("<p>Ask for a durability check in plain English. An LLM plans the work; tested tools build the CalculiX "
      "deck, check it, solve it and judge it against the design verification plan.</p>"),
      ("<p>Recorded runs. The tools, checks and CalculiX results are real; the model's plan is scripted from live "
      "runs and its thinking time is shortened.</p>")),
@@ -37,7 +37,7 @@ EDITS = [
     ('<details class="examples" id="examples">', '<details class="examples" id="examples" open>'),
     ("Five ready-made requests that show what the agent does", "Click one to play it"),
     ("<h2>Type a request, or open Example requests above</h2>", "<h2>Pick an example request above</h2>"),
-    ("Open Example requests above. Switch to Live to type your own request.", "Pick an example request above."),
+    ("Open Example requests above. Switch to Live or Claude to type your own request.", "Pick an example request above."),
     ('href="/static/', 'href="'),
     ('<script type="module" src="/static/app.js">', '<script src="recorded.js"></script>\n<script type="module" src="app.js">'),
 ]  # fmt: skip

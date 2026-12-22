@@ -94,7 +94,8 @@ had none either way. The three left are known gaps: a request naming two checks 
 has in a different direction, and a force in kgf.
 
 ## Status
-v1.1.0: milestones M0 to M6 are built, tested and signed off, including the demo web app shown above. See the [plan](docs/PLAN.md), the
+v1.1.0: milestones M0 to M6 are built, tested and signed off, including the demo web app shown above. M7, Claude mode
+in that app, is built and waiting for its manual check. See the [plan](docs/PLAN.md), the
 [progress log](docs/progress/README.md) and the [manual checks](manual_verification/README.md).
 
 ## Limits
@@ -103,8 +104,8 @@ a CPU (2 to 4 minutes a request), and a benchmark of one run per cell on 52 requ
 numbers in this repo are synthetic. The guardrails are pattern checks on the request text, not
 understanding: they miss the three held-out cases above, and anything phrased in ways they do not look for. The
 surrogate covers wall thicknesses from 0.7x to 1.4x the model card with the outer diameters fixed; outside that it
-says so and the agent must solve. The benchmark was run before the surrogate tool was added. A verdict without a solve is blocked in the local
-agent loop only, and the small model can still quote numbers no tool gave it.
+says so and the agent must solve. The benchmark was run before the surrogate tool was added. A verdict without a solve is sent back to the
+local model once and then marked "No verdict"; in Claude mode it is only marked, and the small model can still quote numbers no tool gave it.
 
 ## Run it (Windows)
 1. **CalculiX:** install [PrePoMax](https://prepomax.fs.um.si/) (it ships `ccx`) under Downloads or Program Files,
@@ -117,7 +118,9 @@ agent loop only, and the small model can still quote numbers no tool gave it.
    ```
 4. **The demo app:** `.venv\Scripts\python -m dvp_copilot.web` opens http://localhost:8600: a 3D results viewer
    (contours, deformed shape, hotspots, probe) next to the agent's live steps and a results summary. Replay mode
-   plays the example requests with real tools and solves and needs no Ollama; Live mode runs qwen3:8b. The older
+   plays the example requests with real tools and solves and needs no Ollama; Live mode runs qwen3:8b; Claude mode plans
+   with Claude Code on your own login (install it, run `claude`, `/login`), with no API key. It uses the
+   latest Sonnet; set `DVP_CLAUDE_MODEL=opus` for Opus. The older
    test page is still there: `.venv\Scripts\streamlit run app\streamlit_app.py` (http://localhost:8501).
 
 From the command line:

@@ -15,3 +15,4 @@ manual checklist. The next milestone does not start before both.
 | [M4: benchmark and Claude arm](M4.md) | **Done** | Pass (91) | Signed off by alfred, 12/12/2026 |
 | [M5: guardrails, surrogate tie-in and polish](M5.md) | **Done** | Pass (118) | Signed off by alfred, 13/12/2026; tagged v1.0.0 |
 | [M6: demo web app](M6.md) | **Done** | Pass (138) | Signed off by alfred, 22/12/2026 |
+| [M7: Claude mode in the app](M7.md) | **Waiting for manual check** | Pass (146) | |

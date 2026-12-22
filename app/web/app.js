@@ -405,7 +405,7 @@ function stepHtml(ev) {
   return `<details><summary><span>${esc(ev.title)}</span><span class="ms">${(ev.ms / 1000).toFixed(1)} s</span></summary><pre>${esc(body.length > 6000 ? body.slice(0, 6000) + "\n..." : body)}</pre></details><div class="detail">${esc(ev.detail)}</div>`;
 }
 
-function cardHtml(s, reply) {
+function cardHtml(s, model) {
   const r = s.results;
   if (!r && !s.clause) return "";
   const cls = r ? r.overall.toLowerCase() : "none";
@@ -423,7 +423,7 @@ function cardHtml(s, reply) {
   ${r ? `<section><h4>Results</h4><div class="kpis"><div class="kpi"><b>${r.max_von_mises_MPa} MPa</b><span>max von Mises, in the ${esc(GROUP[r.max_von_mises_group] ?? r.max_von_mises_group)}</span></div><div class="kpi"><b>${r.max_displacement_mm} mm</b><span>max displacement</span></div></div>
   <div class="crit">${crit}</div></section>
   <section class="files"><h4>Result files</h4><p>CalculiX <code>${esc(r.files.deck)}</code> and <code>${esc(r.files.dat)}</code>, plus a Nastran-format <code>${esc(r.files.bdf)}</code> deck and ASCII <code>${esc(r.files.hwascii)}</code> results</p></section>` : ""}
-  <section><h4>What the agent did</h4><p class="recap">${s.steps.map(esc).join(", then ").replace(/^./, (c) => c.toUpperCase())}. ${s.tool_calls} tool calls in ${s.seconds} s. The verdict and numbers above come from the tools, not from the model's text.</p></section>`;
+  <section><h4>What the agent did</h4><p class="recap">${s.steps.map(esc).join(", then ").replace(/^./, (c) => c.toUpperCase())}. ${s.tool_calls} tool calls in ${s.seconds} s${model ? `, planned by ${esc(model)}` : ""}. The verdict and numbers above come from the tools, not from the model's text.</p></section>`;
 }
 
 async function send(text) {
@@ -438,7 +438,7 @@ async function send(text) {
     thinking?.remove();
     thinking = document.createElement("li");
     thinking.className = "step thinking";
-    thinking.textContent = mode === "live" ? `${info?.model ?? "The model"} is planning the next step` : "The model is planning the next step";
+    thinking.textContent = `${{ live: info?.model, claude: "Claude" }[mode] ?? "The model"} is planning the next step`;
     ol.appendChild(thinking); scrollDown();
   };
   const handle = (ev) => {
@@ -454,7 +454,7 @@ async function send(text) {
       run.querySelector(".run-head span").textContent = ol.children.length ? `Agent finished: ${ol.children.length} steps` : "Answered without tools";
       if (!ol.children.length) ol.remove();
       const msg = add(md(ev.reply), `msg bot${ev.question ? " ask" : ""}`);
-      const card = cardHtml(ev.summary, ev.reply);
+      const card = cardHtml(ev.summary, ev.model);
       if (card) add(card, "card");
       if (ev.field) loadField(ev.field, ev.summary);
       if (card) msg.scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" }); // the summary reads top-down
@@ -558,11 +558,12 @@ async function setMode(m) {
   const box = $("input");
   box.readOnly = m === "replay";
   if (recorded) { await reset(); $("examples").open = true; return; }
-  box.placeholder = m === "replay" ? "Open Example requests above. Switch to Live to type your own request." : "Ask for a durability check, or answer the agent's question";
+  box.placeholder = m === "replay" ? "Open Example requests above. Switch to Live or Claude to type your own request." : "Ask for a durability check, or answer the agent's question";
   await reset();
-  if (m === "live") {
-    const chk = await (await fetch("/api/info?check=1")).json();
+  if (m !== "replay") {
+    const chk = await (await fetch(`/api/info?check=${m}`)).json();
     if (chk.problem) add(esc(chk.problem), "problem");
+    else if (m === "claude") add(`Claude mode: Claude Code (${esc(chk.claude_model)}) plans each step, using your own Claude login and plan usage. Your messages and the tool results go to Anthropic. The tools, checks and CalculiX solve still run on this computer.`, "msg bot");
     else add(`Live mode: ${esc(chk.model)} on Ollama plans each step. On a laptop CPU a request takes about 1 to 5 minutes.`, "msg bot");
   } else {
     add(`<h2>Open Example requests above</h2><p>Replay mode plays a scripted tool plan for each example, the same steps the local model takes in live runs, with a short pause per model turn. The tools, the model checks and the CalculiX solve run live.</p>`, "empty");
@@ -580,6 +581,7 @@ document.querySelectorAll(".mode button").forEach((b) => (b.onclick = () => setM
 (async () => {
   info = await (await fetch("/api/info")).json();
   $("model-name").textContent = info.model;
+  if (info.claude_model) $("claude-name").textContent = info.claude_model;
   frame = info.frame;
   resetViewer();
   resize(); setView("iso");

@@ -18,7 +18,7 @@
     <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 24 L12 8 L20 20 L28 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="20" cy="20" r="3.2" fill="#F2B705"/></svg>
     <div>
       <h1>DVP Copilot</h1>
-      <p>Ask for a durability check in plain English. A local LLM plans the work; tested tools build the CalculiX deck, check it, solve it and judge it against the design verification plan.</p>
+      <p>Ask for a durability check in plain English. An LLM plans the work; tested tools build the CalculiX deck, check it, solve it and judge it against the design verification plan.</p>
     </div>
   </div>
   <div class="top-actions">
@@ -26,6 +26,7 @@
   <div class="mode" role="radiogroup" aria-label="Agent mode">
     <button role="radio" data-mode="replay" aria-checked="true">Replay</button>
     <button role="radio" data-mode="live" aria-checked="false">Live <span id="model-name">qwen3:8b</span></button>
+    <button role="radio" data-mode="claude" aria-checked="false">Claude <span id="claude-name">sonnet</span></button>
   </div>
   </div>
 </header>
@@ -85,7 +86,7 @@
       </div>
     </div>
     <form class="composer" id="composer">
-      <textarea id="input" rows="2" placeholder="Open Example requests above. Switch to Live to type your own request." readonly></textarea>
+      <textarea id="input" rows="2" placeholder="Open Example requests above. Switch to Live or Claude to type your own request." readonly></textarea>
       <div class="composer-row">
         <button type="button" id="new" class="ghost">New conversation</button>
         <button type="submit" id="send">Send</button>

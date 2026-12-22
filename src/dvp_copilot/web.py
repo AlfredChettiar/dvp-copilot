@@ -1,7 +1,8 @@
 """Demo web app: a Starlette server for app/web/ (3D results viewer on the left, the agent's live steps and a
 results summary on the right). Run:  python -m dvp_copilot.web   then open http://localhost:8600
 
-Live mode runs the agent on Ollama. Replay mode plays a scripted tool plan per example (the steps qwen3:8b
+Live mode runs the agent on Ollama. Claude mode lets Claude Code plan, on its own login (``backends/claude.py``;
+``DVP_CLAUDE_MODEL`` picks the model). Replay mode plays a scripted tool plan per example (the steps qwen3:8b
 takes in live runs) with a short pause per model turn; the tools, checks and CalculiX solve still run for real.
 """
 
@@ -20,7 +21,7 @@ from starlette.responses import FileResponse, JSONResponse, StreamingResponse
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
-from .backends import AssistantTurn, ToolCall
+from .backends import AssistantTurn, ToolCall, claude
 from .backends.scripted import ScriptedBackend
 from .dvp import clauses, get_clause, materials
 from .frame import ROOT, load_model
@@ -33,6 +34,7 @@ from .ui import Conversation
 
 WEB = ROOT / "app" / "web"
 OUT = Path(os.environ.get("DVP_APP_OUT", RUNS / "web"))  # run.bat points this at its results folder
+CLAUDE_MODEL = os.environ.get("DVP_CLAUDE_MODEL", claude.DEFAULT_MODEL)
 REPLAY_PAUSE = float(os.environ.get("DVP_REPLAY_PAUSE", "1.2"))  # seconds per model turn in replay mode
 
 
@@ -286,11 +288,12 @@ class App:
     def reset(self, mode: str, demo: str | None = None, model: str = "qwen3:8b") -> None:
         self.mode, self.demo = mode, demo
         think = lambda: self.emit({"type": "thinking"})
-        backend = (
-            _Paced(list(DEMOS[demo]["turns"]) if demo else [], think)
-            if mode == "replay"
-            else _Live(model, think)
-        )
+        if mode == "replay":
+            backend = _Paced(list(DEMOS[demo]["turns"]) if demo else [], think)
+        elif mode == "claude":
+            backend = claude.ClaudeBackend(CLAUDE_MODEL, think)
+        else:
+            backend = _Live(model, think)
         self.conv = Conversation(backend, out_dir=self.out_dir)
 
     def send(self, text: str, emit) -> None:
@@ -318,7 +321,8 @@ class App:
             else None
         )
         emit({"type": "done", "reply": reply, "summary": summary(self.conv, res), "field": field,
-              "question": res.question, "seconds": round(time.perf_counter() - t0, 1)})  # fmt: skip
+              "question": res.question, "model": getattr(self.conv.backend, "served_model", None),
+              "seconds": round(time.perf_counter() - t0, 1)})  # fmt: skip
 
 
 def create_app(out_dir: Path = OUT) -> Starlette:
@@ -327,12 +331,12 @@ def create_app(out_dir: Path = OUT) -> Starlette:
     async def index(request: Request):
         return FileResponse(WEB / "index.html")
 
-    async def info(request: Request):
+    def info(request: Request):  # not async: the checks block, so Starlette runs this in a thread
         from .backends.ollama import DEFAULT_MODEL, problem
 
-        live = request.query_params.get("check") == "1"
+        check = {"live": lambda: problem(DEFAULT_MODEL), "claude": claude.problem}.get(request.query_params.get("check"))
         return JSONResponse({
-            "model": DEFAULT_MODEL, "problem": problem(DEFAULT_MODEL) if live else None,
+            "model": DEFAULT_MODEL, "claude_model": CLAUDE_MODEL, "problem": check() if check else None,
             "demos": {k: {"label": d["label"], "about": d["about"], "messages": d["messages"]} for k, d in DEMOS.items()},
             "guide": guide(),
             "frame": model_data(),

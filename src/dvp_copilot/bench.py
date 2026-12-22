@@ -8,9 +8,7 @@ by ``mcp_server.py``, on the logged-in Claude plan (no API key), and reads the t
 from __future__ import annotations
 
 import json
-import os
 import subprocess
-import sys
 import tempfile
 import time
 from functools import cache
@@ -20,6 +18,14 @@ from typing import Any
 import yaml
 
 from .agent import SYSTEM_PROMPT, run_agent
+from .backends.claude import (
+    ClaudeNotReady,
+    claude_command,
+    claude_env,
+    raise_if_not_ready,
+    read_state,
+    write_mcp_config,
+)
 from .dvp import spec_from_clause
 from .frame import load_model
 from .run_clause import ROOT, RUNS, run_spec
@@ -167,39 +173,18 @@ CLAUDE_RULES = (
 )
 
 
-class ClaudeNotReady(RuntimeError):
-    """The claude CLI cannot run (not logged in, or auth failed): stop the batch instead of grading 52 misses."""
-
-
-def claude_env() -> dict[str, str]:
-    """The environment for ``claude -p`` without a parent Claude session's variables: launched from inside another
-    Claude session, they point the child at that session's short-lived token. The CLI must use its own login."""
-    host = ("ANTHROPIC_", "CLAUDE", "USE_LOCAL_OAUTH", "USE_STAGING_OAUTH")
-    return {k: v for k, v in os.environ.items() if not k.startswith(host)}
-
-
-def claude_command(request: str, mcp_config: Path, model: str, system_prompt: str) -> list[str]:
-    return ["claude", "-p", request, "--output-format", "json", "--model", model,
-            "--mcp-config", str(mcp_config), "--strict-mcp-config", "--tools", "",
-            "--allowedTools", "mcp__dvp", "--system-prompt", system_prompt,
-            "--setting-sources", "project", "--no-session-persistence", "--max-turns", "30"]  # fmt: skip
-
-
 def run_claude(request: str, retrieval: bool, model: str, out: Path, timeout: int = 900) -> dict:
     t0 = time.perf_counter()
     if kind := unsupported(request):  # the same code gate the local arm has
         return outcome(Session(retrieval), "out_of_scope", refusal(kind), [], time.perf_counter() - t0)
     work = Path(tempfile.mkdtemp(prefix="dvp_claude_", dir=out))
-    state = work / "state.json"
-    cfg = {"mcpServers": {"dvp": {"command": sys.executable, "args": ["-m", "dvp_copilot.mcp_server"],
-           "env": {"DVP_RETRIEVAL": "1" if retrieval else "0", "DVP_STATE": str(state), "DVP_OUT": str(work),
-                   "DVP_USER_TEXT": request,
-                   **{k: os.environ[k] for k in ("CCX_PATH", "DVP_GUARDRAILS") if k in os.environ}}}}}  # fmt: skip
-    (work / "mcp.json").write_text(json.dumps(cfg, indent=2), encoding="utf-8")
+    cfg = write_mcp_config(work, retrieval, request)
     find = "search_dvp" if retrieval else "list_dvp, then pick by title"
-    cmd = claude_command(request, work / "mcp.json", model, SYSTEM_PROMPT.format(find=find) + CLAUDE_RULES)
+    cmd = claude_command(cfg, model, SYSTEM_PROMPT.format(find=find) + CLAUDE_RULES, "--output-format", "json",
+                         "--no-session-persistence")  # fmt: skip
     proc = subprocess.run(
         cmd,
+        input=request,
         check=False,
         cwd=work,
         env=claude_env(),
@@ -213,19 +198,11 @@ def run_claude(request: str, retrieval: bool, model: str, out: Path, timeout: in
         reply = json.loads(proc.stdout)
     except json.JSONDecodeError:
         reply = {"result": "", "subtype": f"bad output (exit {proc.returncode}): {proc.stderr[-300:]}"}
-    if "hit your" in reply.get("result", "") and "limit" in reply.get("result", ""):
-        raise ClaudeNotReady(f"claude CLI: {reply.get('result')}. Rerun this setting after the reset.")
-    if reply.get("is_error") and ("authenticat" in str(reply) or "Not logged in" in reply.get("result", "")):
-        raise ClaudeNotReady(
-            f"claude CLI: {reply.get('result')}. Run `claude` in a terminal and /login once."
-        )
-    st = json.loads(state.read_text(encoding="utf-8")) if state.exists() else {"calls": [], "session": {}}
-    s = st["session"]
+    raise_if_not_ready(reply)
     session = Session(retrieval)
-    session.result, session.question = s.get("result"), s.get("question")
-    session.solved_spec = LoadCaseSpec.model_validate(s["solved_spec"]) if s.get("solved_spec") else None
+    calls = read_state(work, session)
     stop = "asked_engineer" if session.question else reply.get("subtype", "answer")
-    o = outcome(session, stop, reply.get("result", ""), st["calls"], time.perf_counter() - t0)
+    o = outcome(session, stop, reply.get("result", ""), calls, time.perf_counter() - t0)
     o["model_usage"] = list((reply.get("modelUsage") or {}).keys())
     return o
 
