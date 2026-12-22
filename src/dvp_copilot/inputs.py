@@ -12,11 +12,11 @@ from dataclasses import dataclass
 
 from .schemas import InertiaLoad
 
-_UNITS = {"kg": 1.0, "kgs": 1.0, "kilogram": 1.0, "kilograms": 1.0, "g": 1e-3, "gram": 1e-3, "grams": 1e-3,
-          "t": 1000.0, "tonne": 1000.0, "lb": 0.45359237, "lbs": 0.45359237, "pound": 0.45359237,
-          "pounds": 0.45359237}  # fmt: skip
+_UNITS = {"kg": 1.0, "kgs": 1.0, "kilogram": 1.0, "kilograms": 1.0, "kilo": 1.0, "kilos": 1.0,
+          "g": 1e-3, "gram": 1e-3, "grams": 1e-3, "t": 1000.0, "tonne": 1000.0, "tonnes": 1000.0, "lb": 0.45359237,
+          "lbs": 0.45359237, "pound": 0.45359237, "pounds": 0.45359237}  # fmt: skip
 _OTHER_UNITS = {"mm", "cm", "m", "n", "kn", "mpa", "gpa", "s", "deg"}
-_NUMBER = re.compile(r"(-?\d+(?:\.\d+)?)\s*([a-zA-Z]+)?")
+_NUMBER = re.compile(r"(-?\d+(?:\.\d+)?)[\s-]*([a-zA-Z]+)?")
 
 
 class InputError(ValueError):
