@@ -71,6 +71,7 @@ main { flex: 1; display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(3
 
 .top-actions { display: flex; gap: 12px; align-items: center; flex: none; }
 .guide-btn { border: 1px solid var(--steel); background: #fff; color: var(--steel); border-radius: 8px; padding: 7px 14px; cursor: pointer; font-weight: 500; }
+a.guide-btn { text-decoration: none; }
 .guide-btn:hover { background: var(--sheet); }
 .link { border: 0; background: none; padding: 0; color: var(--steel); text-decoration: underline; cursor: pointer; font: inherit; }
 
@@ -163,9 +164,37 @@ dialog#guide::backdrop { background: rgba(27,36,51,.5); }
 .composer button:disabled { opacity: .5; cursor: not-allowed; }
 .problem { background: #FDECEC; border: 1px solid var(--fail); border-radius: 8px; padding: 8px 12px; font-size: 14px; }
 
+/* static demo: only the examples can be played */
+.recorded .mode, .recorded #send { display: none; }
+
 @media (max-width: 900px) {
-  main { grid-template-columns: 1fr; grid-template-rows: 60vh auto; }
+  html, body { height: auto; }
+  main { grid-template-columns: minmax(0, 1fr); grid-template-rows: 60vh auto; }
   .brand p { display: none; }
+  .recorded .brand p { display: block; }
   .dock input[type=range] { width: 100px; }
+  #scenarios { max-height: none; }
+}
+@media (max-width: 640px) {
+  .top { flex-wrap: wrap; gap: 10px; padding: 10px 14px; }
+  .top-actions { flex-wrap: wrap; }
+  /* the viewer stays in sight while the chat scrolls under it, with only the controls that fit */
+  main { grid-template-rows: 48vh auto; }
+  .viewer { position: sticky; top: 0; z-index: 3; }
+  .chat { border-left: 0; }
+  .msg, .card, .run { scroll-margin-top: calc(48vh + 8px); }
+  .dock { left: 8px; right: 8px; bottom: 8px; padding: 6px 10px; align-items: center; justify-content: space-between; }
+  .dock label:has(input) { display: none; }
+  .dock > label { flex-direction: row; align-items: center; }
+  .dock select { max-width: 190px; }
+  .hud-title { left: 10px; top: 10px; font-size: 13px; max-width: 42%; }
+  .hud-title small, .legend .ext, .verdict-badge small { display: none; }
+  .legend { left: 10px; top: 66px; font-size: 11px; }
+  .legend .sw { height: 13px; }
+  .views { right: 8px; top: 8px; }
+  .views button { padding: 5px 7px; }
+  .hot:nth-child(n+2) { display: none; } /* room for one label */
+  .verdict-badge { right: 8px; top: auto; bottom: 60px; padding: 5px 10px; font-size: 17px; }
+  .probe { left: auto; right: 8px; bottom: 104px; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; scroll-behavior: auto !important; } }
